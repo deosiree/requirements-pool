@@ -6,9 +6,17 @@
 
 本项目采用 **Node.js** 技术栈构建，具体技术选型如下：
 
-### 核心技术
+### 后端技术栈
 - **Node.js**: JavaScript 运行时环境，提供跨平台支持
 - **CommonJS**: 模块系统，使用 `require/module.exports`
+- **Express.js**: Web 框架（Web 版本）
+
+### 前端技术栈
+- **React 18**: 现代化 UI 框架
+- **Vite**: 快速构建工具
+- **Ant Design 5**: 企业级 UI 组件库
+- **React Router**: 路由管理
+- **Axios**: HTTP 客户端
 
 ### 主要依赖库
 - **[inquirer](https://github.com/SBoudrias/Inquirer.js)** (^8.2.6): 交互式命令行界面库，提供丰富的终端交互体验
@@ -49,13 +57,15 @@
 
 ## 🚀 快速开始
 
-### 安装
+### 方式一：终端 CLI 版本
+
+#### 安装
 
 ```bash
 npm install
 ```
 
-### 使用
+#### 使用
 
 启动交互式菜单：
 
@@ -75,6 +85,50 @@ npm run list
 # 分析需求
 npm run analyze [需求ID]
 ```
+
+### 方式二：Web 前端版本（推荐）
+
+#### 1. 启动后端 API 服务器
+
+```bash
+# 安装后端依赖（如果还没安装）
+npm install
+
+# 安装 Web 服务器依赖
+npm install express cors
+
+# 启动后端 API 服务器
+npm run server
+```
+
+后端 API 将在 `http://localhost:3000` 启动。
+
+#### 2. 启动前端开发服务器
+
+```bash
+# 进入前端目录
+cd frontend
+
+# 安装前端依赖
+npm install
+
+# 启动前端开发服务器
+npm run dev
+```
+
+前端将在 `http://localhost:5173` 启动，自动打开浏览器。
+
+#### 3. 访问应用
+
+打开浏览器访问 `http://localhost:5173`，即可使用现代化的 Web 界面管理需求。
+
+#### 前端功能
+
+- 🎨 **现代化 UI**: 基于 Ant Design 的美观界面
+- 📊 **数据可视化**: 需求统计、分析报告可视化
+- 🔍 **高级搜索**: 支持搜索、筛选、排序
+- 📱 **响应式设计**: 支持桌面和移动设备
+- ⚡ **快速操作**: 一键分析、批量操作
 
 ## 📖 使用指南
 
@@ -149,12 +203,21 @@ npm run analyze [需求ID]
 
 ```
 requirements-pool/
-├── src/
+├── src/                        # 后端核心代码
 │   ├── cli.js                  # CLI交互工具
 │   ├── requirementsManager.js  # 需求管理器
 │   └── analyzer.js             # 需求分析器
-├── requirements/
-│   └── requirements.json       # 需求数据存储
+├── frontend/                   # 前端项目
+│   ├── src/
+│   │   ├── components/        # 公共组件
+│   │   ├── pages/             # 页面组件
+│   │   ├── services/          # API 服务
+│   │   └── styles/            # 样式文件
+│   ├── package.json
+│   └── vite.config.js
+├── requirements/               # 需求数据存储
+│   └── requirements.json
+├── server.js                   # Web API 服务器
 ├── package.json
 └── README.md
 ```

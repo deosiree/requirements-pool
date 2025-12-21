@@ -1,9 +1,27 @@
 {
-  "requirements": [],
+  "requirements": [
+    {
+      "id": "0001",
+      "title": "日报生成系统",
+      "description": "1.已验证截图会读取并生成\n2.验证git仓推送的读取功能，未生效，比如我的日报生成工具的推送，他就没读到，待验证",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "daily-report-generator"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-21 23:43:13",
+      "updatedAt": "2025-12-21 23:43:13",
+      "notes": ""
+    }
+  ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2024-12-21 22:18:00",
-    "totalCount": 0
+    "lastUpdated": "2025-12-21 23:43:13",
+    "totalCount": 1
   }
 }
-

@@ -1,0 +1,18 @@
+.ant-layout {
+  min-height: 100vh;
+}
+
+.ant-layout-header {
+  padding: 0;
+  height: 64px;
+  line-height: 64px;
+}
+
+.ant-layout-sider {
+  background: #fff;
+}
+
+.ant-menu {
+  border-right: none;
+}
+
