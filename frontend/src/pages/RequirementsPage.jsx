@@ -15,6 +15,7 @@ function RequirementsPage() {
   const [searchText, setSearchText] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState('all')
+  const [tagFilter, setTagFilter] = useState('')
 
   const loadRequirements = useCallback(async () => {
     setLoading(true)
@@ -70,7 +71,11 @@ function RequirementsPage() {
       req.description?.toLowerCase().includes(searchText.toLowerCase())
     const matchStatus = statusFilter === 'all' || req.status === statusFilter
     const matchPriority = priorityFilter === 'all' || req.priority === priorityFilter
-    return matchSearch && matchStatus && matchPriority
+    const matchTags =
+      !tagFilter ||
+      (Array.isArray(req.tags) &&
+        req.tags.some(tag => tag.toLowerCase().includes(tagFilter.toLowerCase())))
+    return matchSearch && matchStatus && matchPriority && matchTags
   })
 
   const columns = [
@@ -116,6 +121,20 @@ function RequirementsPage() {
       key: 'affectedProjects',
       width: 150,
       render: (projects) => projects?.join(', ') || '-',
+    },
+    {
+      title: '标签',
+      dataIndex: 'tags',
+      key: 'tags',
+      width: 200,
+      render: (tags) =>
+        Array.isArray(tags) && tags.length > 0
+          ? tags.map((tag) => (
+              <Tag key={tag} style={{ marginBottom: 4 }}>
+                {tag}
+              </Tag>
+            ))
+          : '-',
     },
     {
       title: '创建时间',
@@ -200,6 +219,13 @@ function RequirementsPage() {
           <Option value="中">中</Option>
           <Option value="低">低</Option>
         </Select>
+        <Input
+          placeholder="按标签筛选，如：项目:requirements-pool"
+          style={{ width: 240 }}
+          value={tagFilter}
+          onChange={(e) => setTagFilter(e.target.value)}
+          allowClear
+        />
         <Button type="primary" onClick={() => navigate('/requirements/add')}>
           添加需求
         </Button>

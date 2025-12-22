@@ -10,14 +10,19 @@ function AddRequirementPage() {
   const navigate = useNavigate()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
+  const [tagInputs, setTagInputs] = useState([''])
 
   const handleSubmit = async (values) => {
     setLoading(true)
     try {
       // 处理标签和项目数组
+      const tags = tagInputs
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0)
+
       const data = {
         ...values,
-        tags: values.tags ? values.tags.split(',').map(t => t.trim()).filter(t => t) : [],
+        tags,
         affectedProjects: values.affectedProjects 
           ? values.affectedProjects.split(',').map(p => p.trim()).filter(p => p)
           : [],
@@ -113,11 +118,39 @@ function AddRequirementPage() {
           <Input placeholder="如: 2周, 1个月" />
         </Form.Item>
 
-        <Form.Item
-          name="tags"
-          label="标签"
-        >
-          <Input placeholder="用逗号分隔" />
+        <Form.Item label="标签">
+          <Space direction="vertical" style={{ width: '100%' }}>
+            {tagInputs.map((tag, index) => (
+              <Space key={index} style={{ display: 'flex' }}>
+                <Input
+                  value={tag}
+                  placeholder="例如：项目:requirements-pool 或 工作量:1天"
+                  onChange={(e) => {
+                    const newTags = [...tagInputs]
+                    newTags[index] = e.target.value
+                    setTagInputs(newTags)
+                  }}
+                />
+                {tagInputs.length > 1 && (
+                  <Button
+                    danger
+                    onClick={() => {
+                      const newTags = tagInputs.filter((_, i) => i !== index)
+                      setTagInputs(newTags.length > 0 ? newTags : [''])
+                    }}
+                  >
+                    删除
+                  </Button>
+                )}
+              </Space>
+            ))}
+            <Button
+              type="dashed"
+              onClick={() => setTagInputs([...tagInputs, ''])}
+            >
+              + 新增标签
+            </Button>
+          </Space>
         </Form.Item>
 
         <Form.Item

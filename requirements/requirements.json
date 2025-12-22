@@ -2,44 +2,48 @@
   "requirements": [
     {
       "id": "0001",
-      "title": "日报生成系统",
+      "title": "git仓推送的读取功能",
       "description": "1.已验证截图会读取并生成\n2.验证git仓推送的读取功能，未生效，比如我的日报生成工具的推送，他就没读到，待验证",
       "category": "功能",
       "priority": "高",
-      "status": "待评估",
+      "status": "开发中",
       "impact": {},
       "affectedProjects": [
         "daily-report-generator"
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "日报生成系统"
+      ],
       "createdAt": "2025-12-21 23:43:13",
-      "updatedAt": "2025-12-21 23:43:13",
+      "updatedAt": "2025-12-22 22:31:49",
       "notes": ""
     },
     {
       "id": "0002",
-      "title": "需求缓冲池项目-分文件夹关联需求",
+      "title": "分文件夹关联需求",
       "description": "希望能有多个tags，以便我从不同维度来分类我的需求\n1.按项目分\n2.按优先级分\n3.按工作量分\n4。。。。",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "开发中",
       "impact": {},
       "affectedProjects": [
         "requirements-pool"
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "需求缓冲池项目"
+      ],
       "createdAt": "2025-12-21 23:47:54",
-      "updatedAt": "2025-12-21 23:47:54",
+      "updatedAt": "2025-12-22 22:31:26",
       "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-21 23:47:54",
+    "lastUpdated": "2025-12-22 22:31:49",
     "totalCount": 2
   }
 }

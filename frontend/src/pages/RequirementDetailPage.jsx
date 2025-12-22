@@ -39,6 +39,7 @@ function RequirementDetailPage() {
   const [analyzing, setAnalyzing] = useState(false)
   const [editForm] = Form.useForm()
   const [editModalVisible, setEditModalVisible] = useState(isEdit)
+  const [editTags, setEditTags] = useState([])
 
   const loadRequirement = useCallback(async () => {
     setLoading(true)
@@ -46,6 +47,13 @@ function RequirementDetailPage() {
       const { data } = await requirementsAPI.getById(id)
       setRequirement(data)
       editForm.setFieldsValue(data)
+      setEditTags(
+        Array.isArray(data.tags)
+          ? data.tags
+          : data.tags
+          ? [data.tags]
+          : ['']
+      )
     } catch (error) {
       message.error('加载需求失败')
     } finally {
@@ -75,7 +83,14 @@ function RequirementDetailPage() {
 
   const handleUpdate = async (values) => {
     try {
-      await requirementsAPI.update(id, values)
+      const payload = {
+        ...values,
+        tags: editTags
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0),
+      }
+
+      await requirementsAPI.update(id, payload)
       message.success('更新成功')
       setEditModalVisible(false)
       loadRequirement()
@@ -236,6 +251,40 @@ function RequirementDetailPage() {
               <Option value="中">中</Option>
               <Option value="低">低</Option>
             </Select>
+          </Form.Item>
+          <Form.Item label="标签">
+            <Space direction="vertical" style={{ width: '100%' }}>
+              {editTags.map((tag, index) => (
+                <Space key={index} style={{ display: 'flex' }}>
+                  <Input
+                    value={tag}
+                    placeholder="例如：项目:requirements-pool 或 工作量:1天"
+                    onChange={(e) => {
+                      const newTags = [...editTags]
+                      newTags[index] = e.target.value
+                      setEditTags(newTags)
+                    }}
+                  />
+                  {editTags.length > 1 && (
+                    <Button
+                      danger
+                      onClick={() => {
+                        const newTags = editTags.filter((_, i) => i !== index)
+                        setEditTags(newTags.length > 0 ? newTags : [''])
+                      }}
+                    >
+                      删除
+                    </Button>
+                  )}
+                </Space>
+              ))}
+              <Button
+                type="dashed"
+                onClick={() => setEditTags([...editTags, ''])}
+              >
+                + 新增标签
+              </Button>
+            </Space>
           </Form.Item>
           <Form.Item name="status" label="状态" rules={[{ required: true }]}>
             <Select>
