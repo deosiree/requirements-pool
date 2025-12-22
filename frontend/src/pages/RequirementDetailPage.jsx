@@ -39,21 +39,21 @@ function RequirementDetailPage() {
   const [analyzing, setAnalyzing] = useState(false)
   const [editForm] = Form.useForm()
   const [editModalVisible, setEditModalVisible] = useState(isEdit)
-  const [editTags, setEditTags] = useState([])
+  const [tagOptions, setTagOptions] = useState([])
 
   const loadRequirement = useCallback(async () => {
     setLoading(true)
     try {
       const { data } = await requirementsAPI.getById(id)
       setRequirement(data)
-      editForm.setFieldsValue(data)
-      setEditTags(
-        Array.isArray(data.tags)
+      editForm.setFieldsValue({
+        ...data,
+        tags: Array.isArray(data.tags)
           ? data.tags
           : data.tags
           ? [data.tags]
-          : ['']
-      )
+          : [],
+      })
     } catch (error) {
       message.error('加载需求失败')
     } finally {
@@ -67,6 +67,23 @@ function RequirementDetailPage() {
       setEditModalVisible(true)
     }
   }, [loadRequirement, isEdit])
+
+  // 加载历史标签用于下拉选择
+  useEffect(() => {
+    const loadTagOptions = async () => {
+      try {
+        const { data } = await requirementsAPI.getAll()
+        const allTags = new Set()
+        ;(data || []).forEach((req) => {
+          ;(req.tags || []).forEach((t) => allTags.add(t))
+        })
+        setTagOptions(Array.from(allTags).map((t) => ({ label: t, value: t })))
+      } catch {
+        // 忽略错误，保持下拉为空即可
+      }
+    }
+    loadTagOptions()
+  }, [])
 
   const handleAnalyze = async () => {
     setAnalyzing(true)
@@ -85,9 +102,11 @@ function RequirementDetailPage() {
     try {
       const payload = {
         ...values,
-        tags: editTags
-          .map((t) => t.trim())
-          .filter((t) => t.length > 0),
+        tags: Array.isArray(values.tags)
+          ? values.tags
+          : values.tags
+          ? [values.tags]
+          : [],
       }
 
       await requirementsAPI.update(id, payload)
@@ -252,39 +271,13 @@ function RequirementDetailPage() {
               <Option value="低">低</Option>
             </Select>
           </Form.Item>
-          <Form.Item label="标签">
-            <Space direction="vertical" style={{ width: '100%' }}>
-              {editTags.map((tag, index) => (
-                <Space key={index} style={{ display: 'flex' }}>
-                  <Input
-                    value={tag}
-                    placeholder="例如：项目:requirements-pool 或 工作量:1天"
-                    onChange={(e) => {
-                      const newTags = [...editTags]
-                      newTags[index] = e.target.value
-                      setEditTags(newTags)
-                    }}
-                  />
-                  {editTags.length > 1 && (
-                    <Button
-                      danger
-                      onClick={() => {
-                        const newTags = editTags.filter((_, i) => i !== index)
-                        setEditTags(newTags.length > 0 ? newTags : [''])
-                      }}
-                    >
-                      删除
-                    </Button>
-                  )}
-                </Space>
-              ))}
-              <Button
-                type="dashed"
-                onClick={() => setEditTags([...editTags, ''])}
-              >
-                + 新增标签
-              </Button>
-            </Space>
+          <Form.Item name="tags" label="标签">
+            <Select
+              mode="tags"
+              style={{ width: '100%' }}
+              placeholder="输入后回车添加标签，可下拉选择历史标签"
+              options={tagOptions}
+            />
           </Form.Item>
           <Form.Item name="status" label="状态" rules={[{ required: true }]}>
             <Select>

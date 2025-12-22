@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Form, Input, Select, Button, Card, message, Space } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { requirementsAPI } from '../services/api'
@@ -10,15 +10,34 @@ function AddRequirementPage() {
   const navigate = useNavigate()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
-  const [tagInputs, setTagInputs] = useState([''])
+  const [tagOptions, setTagOptions] = useState([])
+
+  // 加载历史标签用于下拉选择
+  useEffect(() => {
+    const loadTagOptions = async () => {
+      try {
+        const { data } = await requirementsAPI.getAll()
+        const allTags = new Set()
+        ;(data || []).forEach((req) => {
+          ;(req.tags || []).forEach((t) => allTags.add(t))
+        })
+        setTagOptions(Array.from(allTags).map((t) => ({ label: t, value: t })))
+      } catch {
+        // 忽略错误，保持下拉为空即可
+      }
+    }
+    loadTagOptions()
+  }, [])
 
   const handleSubmit = async (values) => {
     setLoading(true)
     try {
-      // 处理标签和项目数组
-      const tags = tagInputs
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0)
+      // 处理标签和项目数组（tags 来自 Select 的多选/标签模式）
+      const tags = Array.isArray(values.tags)
+        ? values.tags
+        : values.tags
+        ? [values.tags]
+        : []
 
       const data = {
         ...values,
@@ -118,39 +137,16 @@ function AddRequirementPage() {
           <Input placeholder="如: 2周, 1个月" />
         </Form.Item>
 
-        <Form.Item label="标签">
-          <Space direction="vertical" style={{ width: '100%' }}>
-            {tagInputs.map((tag, index) => (
-              <Space key={index} style={{ display: 'flex' }}>
-                <Input
-                  value={tag}
-                  placeholder="例如：项目:requirements-pool 或 工作量:1天"
-                  onChange={(e) => {
-                    const newTags = [...tagInputs]
-                    newTags[index] = e.target.value
-                    setTagInputs(newTags)
-                  }}
-                />
-                {tagInputs.length > 1 && (
-                  <Button
-                    danger
-                    onClick={() => {
-                      const newTags = tagInputs.filter((_, i) => i !== index)
-                      setTagInputs(newTags.length > 0 ? newTags : [''])
-                    }}
-                  >
-                    删除
-                  </Button>
-                )}
-              </Space>
-            ))}
-            <Button
-              type="dashed"
-              onClick={() => setTagInputs([...tagInputs, ''])}
-            >
-              + 新增标签
-            </Button>
-          </Space>
+        <Form.Item
+          name="tags"
+          label="标签"
+        >
+          <Select
+            mode="tags"
+            style={{ width: '100%' }}
+            placeholder="输入后回车添加标签，可下拉选择历史标签"
+            options={tagOptions}
+          />
         </Form.Item>
 
         <Form.Item
