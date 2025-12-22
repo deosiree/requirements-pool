@@ -59,11 +59,51 @@
       "createdAt": "2025-12-22 22:41:41",
       "updatedAt": "2025-12-22 22:42:11",
       "notes": ""
+    },
+    {
+      "id": "0004",
+      "title": "提醒妈妈下周不来做饭",
+      "description": "下周不来做饭了，因为元旦我们想出去玩，不在家",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "备忘录"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "备忘录"
+      ],
+      "createdAt": "2025-12-22 23:25:30",
+      "updatedAt": "2025-12-22 23:25:30",
+      "notes": ""
+    },
+    {
+      "id": "0005",
+      "title": "备忘录功能",
+      "description": "1.备忘录是一种特殊类型，可以和添加需求区分开\n2.备忘录的编辑中有闹钟提示\n3.可选设置闹钟提示\n4.闹钟提示可以循环提示、单次提示等",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "备忘录"
+      ],
+      "estimatedEffort": "3天",
+      "dependencies": [],
+      "tags": [
+        "备忘录"
+      ],
+      "createdAt": "2025-12-22 23:28:00",
+      "updatedAt": "2025-12-22 23:28:00",
+      "notes": "同理，先在首页中添加子控件，计时&&闹钟"
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-22 22:42:11",
-    "totalCount": 3
+    "lastUpdated": "2025-12-22 23:28:00",
+    "totalCount": 5
   }
 }
