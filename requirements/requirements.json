@@ -9,7 +9,7 @@
       "status": "开发中",
       "impact": {},
       "affectedProjects": [
-        "daily-report-generator"
+        "日报生成系统"
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
@@ -17,7 +17,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-21 23:43:13",
-      "updatedAt": "2025-12-22 22:31:49",
+      "updatedAt": "2025-12-23 14:07:36",
       "notes": ""
     },
     {
@@ -29,15 +29,15 @@
       "status": "开发中",
       "impact": {},
       "affectedProjects": [
-        "requirements-pool"
+        "需求缓冲池"
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
       "tags": [
-        "需求缓冲池项目"
+        "需求缓冲池"
       ],
       "createdAt": "2025-12-21 23:47:54",
-      "updatedAt": "2025-12-22 22:31:26",
+      "updatedAt": "2025-12-23 14:03:17",
       "notes": ""
     },
     {
@@ -109,7 +109,7 @@
       "status": "待评估",
       "impact": {},
       "affectedProjects": [
-        "daily-report-generator"
+        "日报生成系统"
       ],
       "estimatedEffort": "3天",
       "dependencies": [],
@@ -117,7 +117,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-23 10:20:30",
-      "updatedAt": "2025-12-23 10:20:30",
+      "updatedAt": "2025-12-23 14:03:44",
       "notes": ""
     },
     {
@@ -129,7 +129,7 @@
       "status": "待评估",
       "impact": {},
       "affectedProjects": [
-        "daily-report-generator"
+        "日报生成系统"
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
@@ -137,7 +137,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-23 11:26:30",
-      "updatedAt": "2025-12-23 11:26:30",
+      "updatedAt": "2025-12-23 14:07:46",
       "notes": ""
     },
     {
@@ -170,15 +170,15 @@
       "status": "待评估",
       "impact": {},
       "affectedProjects": [
-        "daily-report-generator"
+        "需求缓冲池"
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
       "tags": [
-        "需求缓冲池项目"
+        "需求缓冲池"
       ],
       "createdAt": "2025-12-23 11:29:09",
-      "updatedAt": "2025-12-23 11:30:02",
+      "updatedAt": "2025-12-23 14:02:27",
       "notes": ""
     },
     {
@@ -189,20 +189,22 @@
       "priority": "中",
       "status": "待评估",
       "impact": {},
-      "affectedProjects": [],
+      "affectedProjects": [
+        "词库翻译"
+      ],
       "estimatedEffort": "",
       "dependencies": [],
       "tags": [
         "词库翻译"
       ],
       "createdAt": "2025-12-23 12:01:06",
-      "updatedAt": "2025-12-23 12:01:06",
+      "updatedAt": "2025-12-23 14:08:02",
       "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-23 12:01:06",
+    "lastUpdated": "2025-12-23 14:08:02",
     "totalCount": 10
   }
 }
