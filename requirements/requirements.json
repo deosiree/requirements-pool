@@ -99,11 +99,110 @@
       "createdAt": "2025-12-22 23:28:00",
       "updatedAt": "2025-12-22 23:28:00",
       "notes": "同理，先在首页中添加子控件，计时&&闹钟"
+    },
+    {
+      "id": "0006",
+      "title": "右键-添加文字/媒体",
+      "description": "右键菜单，拷贝-日报\n\n相关附件：如.excel文件等也希望能支持",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "daily-report-generator"
+      ],
+      "estimatedEffort": "3天",
+      "dependencies": [],
+      "tags": [
+        "日报生成系统"
+      ],
+      "createdAt": "2025-12-23 10:20:30",
+      "updatedAt": "2025-12-23 10:20:30",
+      "notes": ""
+    },
+    {
+      "id": "0007",
+      "title": "监听剪贴板",
+      "description": "因为不同页面的右键，页面不一样，做右键-添加文字，难度太大了\n\n现在考虑做：监听并记录剪贴板，\n\n只记录剪贴板中的文字，且文字字符<200，并判断一下是否是代码，如果是代码格式的剪贴板，就不记录了，也不用记录图片、超链接等文字",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "daily-report-generator"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "日报生成系统"
+      ],
+      "createdAt": "2025-12-23 11:26:30",
+      "updatedAt": "2025-12-23 11:26:30",
+      "notes": ""
+    },
+    {
+      "id": "0008",
+      "title": "拷贝develop分支中的dic和rd",
+      "description": "网关机版本",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "词库翻译",
+        "网关机版本"
+      ],
+      "createdAt": "2025-12-23 11:28:07",
+      "updatedAt": "2025-12-23 11:28:07",
+      "notes": ""
+    },
+    {
+      "id": "0009",
+      "title": "编辑分类，且不能编辑需求描述，且不能查询分类",
+      "description": "不能编辑分类，不是所有都是功能的",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "daily-report-generator"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池项目"
+      ],
+      "createdAt": "2025-12-23 11:29:09",
+      "updatedAt": "2025-12-23 11:30:02",
+      "notes": ""
+    },
+    {
+      "id": "0010",
+      "title": "脚本切换测试机",
+      "description": "切成11.8",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-23 12:01:06",
+      "updatedAt": "2025-12-23 12:01:06",
+      "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-22 23:28:00",
-    "totalCount": 5
+    "lastUpdated": "2025-12-23 12:01:06",
+    "totalCount": 10
   }
 }
