@@ -12,7 +12,7 @@ const { Content } = Layout
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
       <Layout style={{ minHeight: '100vh' }}>
         <AppHeader />
         <Layout>

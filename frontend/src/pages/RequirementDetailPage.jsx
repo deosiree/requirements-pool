@@ -38,7 +38,7 @@ function RequirementDetailPage() {
   const [analyzing, setAnalyzing] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [editForm] = Form.useForm()
+  const editForm = Form.useForm()[0]
   const [tagOptions, setTagOptions] = useState([])
   const [categoryOptions, setCategoryOptions] = useState([{ label: '功能', value: '功能' }])
   const [projectOptions, setProjectOptions] = useState([])
@@ -302,32 +302,42 @@ function RequirementDetailPage() {
         </Button>
       </Space>
 
+      {/* 隐藏的 Form 用于连接 form 实例，避免警告 */}
+      {requirement && !editing && (
+        <Form form={editForm} style={{ display: 'none' }}>
+          <Form.Item>
+            <input type="hidden" />
+          </Form.Item>
+        </Form>
+      )}
+
       <Tabs
         defaultActiveKey="detail"
         items={[
           {
             key: 'detail',
             label: '需求详情',
-            children: editing ? (
-              <Card>
-                <Form
-                  form={editForm}
-                  layout="vertical"
-                  onFinish={handleUpdate}
-                  initialValues={{
-                    ...requirement,
-                    tags: Array.isArray(requirement.tags)
-                      ? requirement.tags
-                      : requirement.tags
-                        ? [requirement.tags]
-                        : [],
-                    affectedProjects: Array.isArray(requirement.affectedProjects)
-                      ? requirement.affectedProjects
-                      : requirement.affectedProjects
-                        ? [requirement.affectedProjects]
-                        : [],
-                  }}
-                >
+            children: requirement ? (
+              editing ? (
+                <Card>
+                  <Form
+                    form={editForm}
+                    layout="vertical"
+                    onFinish={handleUpdate}
+                    initialValues={{
+                      ...requirement,
+                      tags: Array.isArray(requirement.tags)
+                        ? requirement.tags
+                        : requirement.tags
+                          ? [requirement.tags]
+                          : [],
+                      affectedProjects: Array.isArray(requirement.affectedProjects)
+                        ? requirement.affectedProjects
+                        : requirement.affectedProjects
+                          ? [requirement.affectedProjects]
+                          : [],
+                    }}
+                  >
                   <Form.Item label="ID">
                     <Input value={requirement.id} disabled />
                   </Form.Item>
@@ -423,7 +433,7 @@ function RequirementDetailPage() {
                   <Descriptions.Item label="创建时间">
                     {dayjs(requirement.createdAt).format('YYYY-MM-DD HH:mm:ss')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="更新时间">
+                  <Descriptions.Item label="更新时间" span={2}>
                     {dayjs(requirement.updatedAt).format('YYYY-MM-DD HH:mm:ss')}
                   </Descriptions.Item>
                   <Descriptions.Item label="影响项目" span={2}>
@@ -450,6 +460,7 @@ function RequirementDetailPage() {
                 </Descriptions>
               </Card>
             )
+            ) : null
           },
           {
             key: 'analysis',
