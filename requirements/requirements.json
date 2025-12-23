@@ -102,8 +102,8 @@
     },
     {
       "id": "0006",
-      "title": "右键-添加文字/媒体",
-      "description": "右键菜单，拷贝-日报\n\n相关附件：如.excel文件等也希望能支持",
+      "title": "添加文字",
+      "description": "类似锁屏脚本一样，写一个手动监听的脚本，使用ps命令powershell -Command \"Get-Clipboard -Format Text\"，更简单，也手动去冗余了，每天需要记录的文字信息实际上也没有那么多\n-----------------------------------\n自动监听不易，还要很麻烦的每次过滤，去重；就算过滤去重后，监听到的冗余仍然很多，建议手动监听\n--------------------------------------\n右键菜单，拷贝-日报\n\n相关附件：如.excel文件等也希望能支持",
       "category": "功能",
       "priority": "中",
       "status": "待评估",
@@ -117,7 +117,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-23 10:20:30",
-      "updatedAt": "2025-12-23 14:03:44",
+      "updatedAt": "2025-12-23 14:58:44",
       "notes": ""
     },
     {
@@ -200,11 +200,121 @@
       "createdAt": "2025-12-23 12:01:06",
       "updatedAt": "2025-12-23 14:08:02",
       "notes": ""
+    },
+    {
+      "id": "0011",
+      "title": "编辑页-保存等按钮，冻结在上层，不要随滚动条消失",
+      "description": "1.需求描述不要必填\n2.保存等按钮",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-23 14:59:51",
+      "updatedAt": "2025-12-23 14:59:51",
+      "notes": ""
+    },
+    {
+      "id": "0012",
+      "title": "冻结保护按钮在首行",
+      "description": "冻结保护按钮在首行，不随滚动条下浮",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "日报生成系统"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-23 15:01:15",
+      "updatedAt": "2025-12-23 15:01:15",
+      "notes": ""
+    },
+    {
+      "id": "0013",
+      "title": "必选是否分析-是，不选就不保存了，这个逻辑是错误的",
+      "description": "下",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "日报生成系统"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-23 15:01:46",
+      "updatedAt": "2025-12-23 15:01:46",
+      "notes": ""
+    },
+    {
+      "id": "0014",
+      "title": "需求描述-状态",
+      "description": "1.需求描述不为必选\n2.状态在编辑中也希望可以编辑\n3.每一列都提供根据当前列升序/降序排序，默认根据状态来排序，状态排序顺序默认为从前到后",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-23 15:04:43",
+      "updatedAt": "2025-12-23 15:04:43",
+      "notes": ""
+    },
+    {
+      "id": "0015",
+      "title": "分页按钮的size有问题",
+      "description": "分页按钮的size有问题\n\n影响项目也没写入标签中（新建时）",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-23 15:05:14",
+      "updatedAt": "2025-12-23 15:06:03",
+      "notes": ""
+    },
+    {
+      "id": "0016",
+      "title": "需求描述",
+      "description": "需求描述的文本，希望能添加分行符---------、删除符等类似options的富文本输入，不用所有都支持，目前只需要分行符和删除符，最多再扩充一个有序序号",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-23 15:07:42",
+      "updatedAt": "2025-12-23 15:07:42",
+      "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-23 14:08:02",
-    "totalCount": 10
+    "lastUpdated": "2025-12-23 15:07:42",
+    "totalCount": 16
   }
 }
