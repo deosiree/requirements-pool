@@ -65,8 +65,7 @@ frontend/
 │   ├── pages/            # 页面组件
 │   │   ├── HomePage.jsx  # 首页
 │   │   ├── RequirementsPage.jsx # 需求列表
-│   │   ├── RequirementDetailPage.jsx # 需求详情
-│   │   └── AddRequirementPage.jsx # 添加需求
+│   │   └── RequirementDetailPage.jsx # 需求详情/添加/编辑（统一页面）
 │   ├── services/         # API 服务
 │   │   └── api.js       # API 封装
 │   ├── styles/          # 样式文件

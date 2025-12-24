@@ -5,7 +5,6 @@ import AppSider from './components/AppSider'
 import HomePage from './pages/HomePage'
 import RequirementsPage from './pages/RequirementsPage'
 import RequirementDetailPage from './pages/RequirementDetailPage'
-import AddRequirementPage from './pages/AddRequirementPage'
 import './styles/App.css'
 
 const { Content } = Layout
@@ -31,7 +30,6 @@ function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/requirements" element={<RequirementsPage />} />
                 <Route path="/requirements/:id" element={<RequirementDetailPage />} />
-                <Route path="/requirements/add" element={<AddRequirementPage />} />
               </Routes>
             </Content>
           </Layout>

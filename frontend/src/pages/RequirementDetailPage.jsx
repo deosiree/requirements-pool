@@ -31,12 +31,13 @@ function RequirementDetailPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const isEdit = searchParams.get('edit') === 'true'
+  const isAddMode = id === 'add'
 
   const [requirement, setRequirement] = useState(null)
   const [analysis, setAnalysis] = useState(null)
   const [loading, setLoading] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const [editData, setEditData] = useState(null) // 控制编辑态的核心状态
   const [saving, setSaving] = useState(false)
   const editForm = Form.useForm()[0]
   const [tagOptions, setTagOptions] = useState([])
@@ -44,36 +45,64 @@ function RequirementDetailPage() {
   const [projectOptions, setProjectOptions] = useState([])
 
   const loadRequirement = useCallback(async () => {
+    if (isAddMode) return // 添加模式不需要加载数据
     setLoading(true)
     try {
       const { data } = await requirementsAPI.getById(id)
       setRequirement(data)
-      editForm.setFieldsValue({
-        ...data,
-        tags: Array.isArray(data.tags)
-          ? data.tags
-          : data.tags
-            ? [data.tags]
-            : [],
-        affectedProjects: Array.isArray(data.affectedProjects)
-          ? data.affectedProjects
-          : data.affectedProjects
-            ? [data.affectedProjects]
-            : [],
-      })
     } catch (error) {
       message.error('加载需求失败')
     } finally {
       setLoading(false)
     }
-  }, [id, editForm])
+  }, [id, isAddMode])
 
   useEffect(() => {
     loadRequirement()
-    if (isEdit) {
-      setEditing(true)
+  }, [loadRequirement])
+
+  // 初始化 editData：添加模式
+  useEffect(() => {
+    if (isAddMode) {
+      const defaultData = {
+        category: ['功能'], // tags 模式需要数组
+        priority: '中',
+        status: '待评估',
+        tags: [],
+        affectedProjects: []
+      }
+      setEditData(defaultData)
+      editForm.setFieldsValue(defaultData)
     }
-  }, [loadRequirement, isEdit])
+  }, [isAddMode, editForm])
+
+  // 初始化 editData：编辑模式
+  useEffect(() => {
+    if (isEdit && requirement && !editData) {
+      // 只有当 editData 为空时才设置，避免保存后重新进入编辑态
+      const formData = {
+        ...requirement,
+        // category 在 tags 模式下需要是数组
+        category: Array.isArray(requirement.category)
+          ? requirement.category
+          : requirement.category
+            ? [requirement.category]
+            : ['功能'],
+        tags: Array.isArray(requirement.tags)
+          ? requirement.tags
+          : requirement.tags
+            ? [requirement.tags]
+            : [],
+        affectedProjects: Array.isArray(requirement.affectedProjects)
+          ? requirement.affectedProjects
+          : requirement.affectedProjects
+            ? [requirement.affectedProjects]
+            : [],
+      }
+      setEditData(formData)
+      editForm.setFieldsValue(formData)
+    }
+  }, [isEdit, requirement, editForm, editData])
 
   // 加载历史标签用于下拉选择
   useEffect(() => {
@@ -133,6 +162,7 @@ function RequirementDetailPage() {
   }, [])
 
   const handleAnalyze = async () => {
+    if (isAddMode) return // 添加模式下不允许分析
     setAnalyzing(true)
     try {
       const result = await requirementsAPI.analyze(id)
@@ -145,9 +175,14 @@ function RequirementDetailPage() {
     }
   }
 
-  const handleUpdate = async (values) => {
+  const handleSubmit = async (values) => {
     setSaving(true)
     try {
+      // 处理分类（tags 模式可能返回数组，取第一个）
+      const category = Array.isArray(values.category)
+        ? values.category[0] || values.category
+        : values.category
+
       // 处理影响项目（已经是数组格式）
       const affectedProjects = Array.isArray(values.affectedProjects)
         ? values.affectedProjects.filter(p => p)
@@ -171,6 +206,7 @@ function RequirementDetailPage() {
 
       const payload = {
         ...values,
+        category: category,
         tags: tags,
         affectedProjects: affectedProjects,
       }
@@ -180,10 +216,28 @@ function RequirementDetailPage() {
         setCategoryOptions([...categoryOptions, { label: payload.category, value: payload.category }])
       }
 
-      await requirementsAPI.update(id, payload)
-      message.success('更新成功')
-      setEditing(false)
-      loadRequirement()
+      if (isAddMode) {
+        // 添加模式
+        const result = await requirementsAPI.create(payload)
+        message.success('需求添加成功！')
+        setEditData(null)
+        
+        // 询问是否立即分析
+        const shouldAnalyze = window.confirm('是否立即分析该需求？')
+        if (shouldAnalyze) {
+          navigate(`/requirements/${result.data.id}`)
+        } else {
+          navigate('/requirements')
+        }
+      } else {
+        // 编辑模式
+        await requirementsAPI.update(id, payload)
+        message.success('更新成功')
+        setEditData(null)
+        loadRequirement()
+        // 清除 URL 中的 edit 参数，返回浏览态
+        navigate(`/requirements/${id}`, { replace: true })
+      }
 
       // 重新加载分类选项，确保获取所有最新分类
       const { data } = await requirementsAPI.getAll()
@@ -206,16 +260,16 @@ function RequirementDetailPage() {
       })
       setProjectOptions(Array.from(allProjects).map((p) => ({ label: p, value: p })))
     } catch (error) {
-      message.error('更新失败')
+      message.error(isAddMode ? '添加需求失败：' + (error.response?.data?.error || error.message) : '更新失败')
     } finally {
       setSaving(false)
     }
   }
 
   const handleCancel = () => {
-    setEditing(false)
-    // 重置表单为原始值
-    if (requirement) {
+    setEditData(null)
+    // 如果是编辑模式，重置表单为原始值
+    if (!isAddMode && requirement) {
       editForm.setFieldsValue({
         ...requirement,
         tags: Array.isArray(requirement.tags)
@@ -229,10 +283,14 @@ function RequirementDetailPage() {
             ? [requirement.affectedProjects]
             : [],
       })
+    } else if (isAddMode) {
+      // 添加模式取消，返回列表页
+      navigate('/requirements')
     }
   }
 
   const handleDelete = async () => {
+    if (isAddMode) return // 添加模式下不允许删除
     try {
       await requirementsAPI.delete(id)
       message.success('删除成功')
@@ -260,93 +318,113 @@ function RequirementDetailPage() {
     return colors[status] || 'default'
   }
 
-  if (loading) {
+  if (loading && !isAddMode) {
     return <Spin size="large" style={{ display: 'block', textAlign: 'center', padding: '50px' }} />
   }
 
-  if (!requirement) {
+  if (!isAddMode && !requirement) {
     return <Alert message="需求不存在" type="error" />
   }
+
+  const currentData = editData || requirement
 
   return (
     <div>
       <Space style={{ marginBottom: '16px' }}>
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/requirements')}>
-          返回列表
+          {isAddMode ? '取消' : '返回列表'}
         </Button>
-        <Button
-          type="primary"
-          icon={<BarChartOutlined />}
-          onClick={handleAnalyze}
-          loading={analyzing}
-        >
-          分析需求
-        </Button>
-        {!editing && (
-          <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>
+        {!isAddMode && (
+          <Button
+            type="primary"
+            icon={<BarChartOutlined />}
+            onClick={handleAnalyze}
+            loading={analyzing}
+          >
+            分析需求
+          </Button>
+        )}
+        {!editData && !isAddMode && (
+          <Button icon={<EditOutlined />} onClick={() => {
+            const formData = {
+              ...requirement,
+              // category 在 tags 模式下需要是数组
+              category: Array.isArray(requirement.category)
+                ? requirement.category
+                : requirement.category
+                  ? [requirement.category]
+                  : ['功能'],
+              tags: Array.isArray(requirement.tags)
+                ? requirement.tags
+                : requirement.tags
+                  ? [requirement.tags]
+                  : [],
+              affectedProjects: Array.isArray(requirement.affectedProjects)
+                ? requirement.affectedProjects
+                : requirement.affectedProjects
+                  ? [requirement.affectedProjects]
+                  : [],
+            }
+            setEditData(formData)
+            editForm.setFieldsValue(formData)
+          }}>
             编辑
           </Button>
         )}
-        {editing && (
+        {editData && (
           <>
             <Button type="primary" onClick={() => editForm.submit()} loading={saving}>
-              保存
+              {isAddMode ? '提交' : '保存'}
             </Button>
             <Button onClick={handleCancel}>
               取消
             </Button>
           </>
         )}
-        <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>
-          删除
-        </Button>
+        {!isAddMode && !editData && (
+          <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>
+            删除
+          </Button>
+        )}
       </Space>
-
-      {/* 隐藏的 Form 用于连接 form 实例，避免警告 */}
-      {requirement && !editing && (
-        <Form form={editForm} style={{ display: 'none' }}>
-          <Form.Item>
-            <input type="hidden" />
-          </Form.Item>
-        </Form>
-      )}
 
       <Tabs
         defaultActiveKey="detail"
         items={[
           {
             key: 'detail',
-            label: '需求详情',
-            children: requirement ? (
-              editing ? (
-                <Card>
-                  <Form
-                    form={editForm}
-                    layout="vertical"
-                    onFinish={handleUpdate}
-                    initialValues={{
-                      ...requirement,
-                      tags: Array.isArray(requirement.tags)
-                        ? requirement.tags
-                        : requirement.tags
-                          ? [requirement.tags]
-                          : [],
-                      affectedProjects: Array.isArray(requirement.affectedProjects)
-                        ? requirement.affectedProjects
-                        : requirement.affectedProjects
-                          ? [requirement.affectedProjects]
-                          : [],
-                    }}
-                  >
-                  <Form.Item label="ID">
-                    <Input value={requirement.id} disabled />
-                  </Form.Item>
+            label: isAddMode ? '添加需求' : '需求详情',
+            children: editData ? (
+              <Card title={isAddMode ? '添加新需求' : '编辑需求'}>
+                <Form
+                  form={editForm}
+                  layout="vertical"
+                  onFinish={handleSubmit}
+                  initialValues={editData}
+                >
+                  {!isAddMode && requirement && (
+                    <>
+                      <Form.Item label="ID">
+                        <Input value={requirement.id} disabled style={{ color: 'rgba(0, 0, 0, 0.65)' }} />
+                      </Form.Item>
+                      <Form.Item label="创建时间">
+                        <Input value={dayjs(requirement.createdAt).format('YYYY-MM-DD HH:mm:ss')} disabled style={{ color: 'rgba(0, 0, 0, 0.65)' }} />
+                      </Form.Item>
+                      <Form.Item label="更新时间">
+                        <Input value={dayjs(requirement.updatedAt).format('YYYY-MM-DD HH:mm:ss')} disabled style={{ color: 'rgba(0, 0, 0, 0.65)' }} />
+                      </Form.Item>
+                    </>
+                  )}
 
-                  <Form.Item name="title" label="标题" rules={[{ required: true, message: '请输入标题' }]}>
+                  <Form.Item name="title" label={isAddMode ? '需求标题' : '标题'} rules={[{ required: true, message: '请输入需求标题' }]}>
                     <Input placeholder="请输入需求标题" />
                   </Form.Item>
 
-                  <Form.Item name="category" label="分类" rules={[{ required: true, message: '请选择或输入分类' }]}>
+                  <Form.Item name="description" label="需求描述">
+                    <Input.TextArea rows={6} placeholder="请详细描述需求的内容、背景和目标..." />
+                  </Form.Item>
+
+                  <Form.Item name="category" label={isAddMode ? '需求分类' : '分类'} rules={[{ required: true, message: '请选择或输入分类' }]}>
                     <Select
                       mode="tags"
                       style={{ width: '100%' }}
@@ -355,7 +433,7 @@ function RequirementDetailPage() {
                     />
                   </Form.Item>
 
-                  <Form.Item name="priority" label="优先级" rules={[{ required: true }]}>
+                  <Form.Item name="priority" label={isAddMode ? '初始优先级' : '优先级'} rules={[{ required: true }]}>
                     <Select>
                       <Option value="高">高</Option>
                       <Option value="中">中</Option>
@@ -363,19 +441,21 @@ function RequirementDetailPage() {
                     </Select>
                   </Form.Item>
 
-                  <Form.Item name="status" label="状态" rules={[{ required: true }]}>
-                    <Select>
-                      <Option value="待评估">待评估</Option>
-                      <Option value="已评估">已评估</Option>
-                      <Option value="规划中">规划中</Option>
-                      <Option value="开发中">开发中</Option>
-                      <Option value="测试中">测试中</Option>
-                      <Option value="已完成">已完成</Option>
-                      <Option value="已取消">已取消</Option>
-                    </Select>
-                  </Form.Item>
+                  {!isAddMode && (
+                    <Form.Item name="status" label="状态" rules={[{ required: true }]}>
+                      <Select>
+                        <Option value="待评估">待评估</Option>
+                        <Option value="已评估">已评估</Option>
+                        <Option value="规划中">规划中</Option>
+                        <Option value="开发中">开发中</Option>
+                        <Option value="测试中">测试中</Option>
+                        <Option value="已完成">已完成</Option>
+                        <Option value="已取消">已取消</Option>
+                      </Select>
+                    </Form.Item>
+                  )}
 
-                  <Form.Item name="affectedProjects" label="影响项目">
+                  <Form.Item name="affectedProjects" label={isAddMode ? '影响的项目' : '影响项目'}>
                     <Select
                       mode="tags"
                       style={{ width: '100%' }}
@@ -397,72 +477,85 @@ function RequirementDetailPage() {
                     />
                   </Form.Item>
 
-                  <Form.Item name="description" label="需求描述" rules={[{ message: '请输入需求描述' }]}>
-                    <Input.TextArea rows={6} placeholder="请详细描述需求的内容、背景和目标..." />
-                  </Form.Item>
-
                   <Form.Item name="notes" label="备注">
                     <Input.TextArea rows={3} placeholder="其他需要记录的信息" />
-                  </Form.Item>
-
-                  <Form.Item label="创建时间">
-                    <Input value={dayjs(requirement.createdAt).format('YYYY-MM-DD HH:mm:ss')} disabled />
-                  </Form.Item>
-
-                  <Form.Item label="更新时间">
-                    <Input value={dayjs(requirement.updatedAt).format('YYYY-MM-DD HH:mm:ss')} disabled />
                   </Form.Item>
                 </Form>
               </Card>
             ) : (
-              <Card>
-                <Descriptions title="基本信息" bordered column={2}>
-                  <Descriptions.Item label="ID">{requirement.id}</Descriptions.Item>
-                  <Descriptions.Item label="标题">{requirement.title}</Descriptions.Item>
-                  <Descriptions.Item label="分类">{requirement.category}</Descriptions.Item>
-                  <Descriptions.Item label="优先级">
-                    <Tag color={getPriorityColor(requirement.priority)}>
-                      {requirement.priority}
-                    </Tag>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="状态">
-                    <Tag color={getStatusColor(requirement.status)}>
-                      {requirement.status}
-                    </Tag>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="创建时间">
-                    {dayjs(requirement.createdAt).format('YYYY-MM-DD HH:mm:ss')}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="更新时间" span={2}>
-                    {dayjs(requirement.updatedAt).format('YYYY-MM-DD HH:mm:ss')}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="影响项目" span={2}>
-                    {requirement.affectedProjects?.join(', ') || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="预估工作量">
-                    {requirement.estimatedEffort || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="标签">
-                    {requirement.tags?.map(tag => (
-                      <Tag key={tag}>{tag}</Tag>
-                    )) || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="需求描述" span={2}>
-                    <div style={{ whiteSpace: 'pre-wrap' }}>
-                      {requirement.description || '-'}
-                    </div>
-                  </Descriptions.Item>
-                  {requirement.notes && (
-                    <Descriptions.Item label="备注" span={2}>
-                      <div style={{ whiteSpace: 'pre-wrap' }}>{requirement.notes}</div>
-                    </Descriptions.Item>
-                  )}
-                </Descriptions>
-              </Card>
+              // 浏览态：只在非添加模式且有 requirement 数据时显示
+              !isAddMode && requirement ? (
+                <>
+                  {/* 隐藏的 Form 用于连接 form 实例，避免警告 */}
+                  <Form form={editForm} style={{ display: 'none' }}>
+                    <Form.Item>
+                      <input type="hidden" />
+                    </Form.Item>
+                  </Form>
+                  <Card>
+                    <Descriptions title="基本信息" bordered column={2}>
+                      <Descriptions.Item label="ID">{requirement.id}</Descriptions.Item>
+                      <Descriptions.Item label="标题">{requirement.title}</Descriptions.Item>
+                      <Descriptions.Item label="分类">
+                        <Tag>{requirement.category}</Tag>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="优先级">
+                        <Tag color={getPriorityColor(requirement.priority)}>
+                          {requirement.priority}
+                        </Tag>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="状态">
+                        <Tag color={getStatusColor(requirement.status)}>
+                          {requirement.status}
+                        </Tag>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="创建时间">
+                        {dayjs(requirement.createdAt).format('YYYY-MM-DD HH:mm:ss')}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="更新时间" span={2}>
+                        {dayjs(requirement.updatedAt).format('YYYY-MM-DD HH:mm:ss')}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="影响项目" span={2}>
+                        {requirement.affectedProjects && requirement.affectedProjects.length > 0 ? (
+                          requirement.affectedProjects.map(project => (
+                            <Tag key={project} style={{ marginBottom: '4px' }}>{project}</Tag>
+                          ))
+                        ) : '-'}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="预估工作量">
+                        {requirement.estimatedEffort || '-'}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="标签">
+                        {requirement.tags && requirement.tags.length > 0 ? (
+                          requirement.tags.map(tag => (
+                            <Tag key={tag}>{tag}</Tag>
+                          ))
+                        ) : '-'}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="需求描述" span={2}>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>
+                          {requirement.description || '-'}
+                        </div>
+                      </Descriptions.Item>
+                      {requirement.notes && (
+                        <Descriptions.Item label="备注" span={2}>
+                          <div style={{ whiteSpace: 'pre-wrap' }}>{requirement.notes}</div>
+                        </Descriptions.Item>
+                      )}
+                    </Descriptions>
+                  </Card>
+                </>
+              ) : (
+                // 添加模式下，如果 editData 为 null，显示隐藏表单避免警告
+                <Form form={editForm} style={{ display: 'none' }}>
+                  <Form.Item>
+                    <input type="hidden" />
+                  </Form.Item>
+                </Form>
+              )
             )
-            ) : null
           },
-          {
+          ...(isAddMode ? [] : [{
             key: 'analysis',
             label: '分析报告',
             children: analysis ? (
@@ -477,7 +570,7 @@ function RequirementDetailPage() {
                 />
               </Card>
             )
-          }
+          }])
         ]}
       />
     </div>

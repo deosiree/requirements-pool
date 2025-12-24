@@ -17,8 +17,8 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-21 23:43:13",
-      "updatedAt": "2025-12-23 14:07:36",
-      "notes": ""
+      "updatedAt": "2025-12-24 11:58:59",
+      "notes": "xxx"
     },
     {
       "id": "0002",
@@ -43,7 +43,7 @@
     {
       "id": "0003",
       "title": "可切分支的统编任务",
-      "description": "希望还能可切测试机\n---------------------\n统编任务中添加脚本，可修改repo.json的branch属性值，然后拉取最新代码时就能拉取不同分支的代码了\n\n通用方法写好后，每次开新版本，还是要新建一个新的任务，只是修改变量值，这样方便版本管理，不用每次都修改任务配置",
+      "description": "node {\n  // 配置参数\n  def branch = \"mon-cn-1.4.0\"          // 目标分支名称\n  def langList = [\n    [name: \"英文\", code: \"en_US\"],\n    [name: \"俄文\", code: \"ru_RU\"],\n    [name: \"西文\", code: \"es_ES\"],\n    // [name: \"法文\", code: \"fr_FR\"],\n    [name: \"中文\", code: \"zh_CN\"],\n  ]// 所有语言信息\n  def romoteHost = \"115\"// 服务端\n  def testHost = \"28\"// 测试机\n\n  def remoteName = \"origin\"             // 远程仓库名称\n  def codeBaseBranch = \"base\"           // 代码仓基础分支名称\n  def langBaseBranch = \"develop\"           // 翻译仓基础分支名称\n\n  def remote = [:]// 服务端\n  remote.name = 'run'\n  remote.host = '10.17.196.' + romoteHost\n  remote.user = 'shr'\n  remote.password = 'SYhr_5000'\n  remote.allowAnyHosts = true\n  \n  def tester = [:]// 测试机\n  tester.name = 'run'\n  tester.host = '10.17.196.' + testHost\n  tester.user = 'shr'\n  tester.password = 'SYhr_5000'\n  tester.allowAnyHosts = true\n  \n  // stage('更新115的代码分支') {\n  //     dir('/home/shr/trans-code') {\n  //         script {\n  //             try {\n  //                 // 尝试切换到本地分支（如果存在）\n  //                 echo \"尝试切换到本地分支 ${branch}...\"\n  //                 sshCommand(\n  //                     remote: remote,\n  //                     command: \"\"\"\n  //                         cd /home/shr/trans-code &&\n  //                         git reset --hard HEAD &&\n  //                         git clean -fd &&\n  //                         git checkout ${branch}\n  //                     \"\"\"\n  //                 )\n  //                 echo \"✅ 成功切换到本地分支 ${branch}\"\n                  \n  //                 // 拉取远程最新代码（如果存在远程分支）\n  //                 try {\n  //                     sshCommand(\n  //                         remote: remote,\n  //                         command: \"\"\"\n  //                             cd /home/shr/trans-code &&\n  //                             git fetch ${remoteName} &&\n  //                             git reset --hard ${remoteName}/${branch}\n  //                         \"\"\"\n  //                     )\n  //                     echo \"✅ 已更新本地分支 ${branch} 到远程最新状态\"\n  //                 } catch (Exception e) {\n  //                     echo \"⚠️ 无法拉取远程分支 ${branch}，可能不存在或网络问题: ${e.getMessage()}\"\n  //                 }\n  //             } catch (Exception e1) {\n  //                 echo \"⚠️ 本地分支 ${branch} 不存在或切换失败: ${e1.getMessage()}\"\n                  \n  //                 try {\n  //                     // 尝试从远程分支创建本地分支\n  //                     echo \"尝试从远程分支 ${branch} 创建本地分支...\"\n  //                     sshCommand(\n  //                         remote: remote,\n  //                         command: \"\"\"\n  //                             cd /home/shr/trans-code &&\n  //                             git fetch ${remoteName} &&\n  //                             git checkout -b ${branch} ${remoteName}/${branch}\n  //                         \"\"\"\n  //                     )\n  //                     echo \"✅ 成功从远程分支 ${branch} 创建本地分支\"\n  //                 } catch (Exception e2) {\n  //                     echo \"⚠️ 远程分支 ${branch} 不存在或创建失败: ${e2.getMessage()}\"\n                      \n  //                     try {\n  //                         // 远程分支也不存在，基于基础分支创建新分支\n  //                         echo \"基于 ${codeBaseBranch} 创建新分支 ${branch}...\"\n  //                         sshCommand(\n  //                             remote: remote,\n  //                             command: \"\"\"\n  //                                 cd /home/shr/trans-code &&\n  //                                 git checkout ${codeBaseBranch} &&\n  //                                 git pull ${remoteName} ${codeBaseBranch} &&\n  //                                 git checkout -b ${branch} &&\n  //                                 git push -u ${remoteName} ${branch}\n  //                             \"\"\"\n  //                         )\n  //                         echo \"✅ 成功创建并推送新分支 ${branch}\"\n  //                     } catch (Exception e3) {\n  //                         error \"❌ 创建新分支 ${branch} 失败: ${e3.getMessage()}\"\n  //                     }\n  //                 }\n  //             }\n  //         }\n  //     }\n  // }\n\n  stage('更新' + testHost + '的翻译分支') {\n      dir('/home/shr/iasp/run/lang/') {\n          script {\n              try {\n                  // 尝试切换到本地分支（如果存在）\n                  echo \"尝试切换到本地分支 ${branch}...\"\n                  sshCommand(\n                      remote: tester,\n                      command: \"\"\"\n                          cd /home/shr/iasp/run/lang/ &&\n                          git reset --hard HEAD &&\n                          git clean -fd &&\n                          git checkout ${branch}\n                      \"\"\"\n                  )\n                  echo \"✅ 成功切换到本地分支 ${branch}\"\n                  \n                  // 拉取远程最新代码（如果存在远程分支）\n                  try {\n                      sshCommand(\n                          remote: tester,\n                          command: \"\"\"\n                              cd /home/shr/iasp/run/lang/ &&\n                              git fetch ${remoteName} &&\n                              git reset --hard ${remoteName}/${branch}\n                          \"\"\"\n                      )\n                      echo \"✅ 已更新本地分支 ${branch} 到远程最新状态\"\n                  } catch (Exception e) {\n                      echo \"⚠️ 无法拉取远程分支 ${branch}，可能不存在或网络问题: ${e.getMessage()}\"\n\n                      try {\n                        // 本地分支存在，远程分支不存在，基于基础分支创建新分支\n                        echo \"尝试从根据本地分支 ${branch} 推送新远程分支 ${remoteName}/${branch}...\"\n                        sshCommand(\n                            remote: tester,\n                            command: \"\"\"\n                                cd /home/shr/iasp/run/lang/ &&\n                                git push -u ${remoteName} ${branch}\n                            \"\"\"\n                        )\n                        echo \"✅ 成功推送新远程分支 ${remoteName}/${branch}\"\n                    } catch (Exception e3) {\n                        error \"❌ 创建新远程分支 ${branch} 失败: ${e3.getMessage()}\"\n                    }\n                  }\n              } catch (Exception e1) {\n                  echo \"⚠️ 本地分支 ${branch} 不存在或切换失败: ${e1.getMessage()}\"\n                  \n                  try {\n                      // 尝试从远程分支创建本地分支\n                      echo \"尝试从远程分支 ${branch} 创建本地分支...\"\n                      sshCommand(\n                          remote: tester,\n                          command: \"\"\"\n                              cd /home/shr/iasp/run/lang/ &&\n                              git fetch ${remoteName} &&\n                              git checkout -b ${branch} ${remoteName}/${branch}\n                          \"\"\"\n                      )\n                      echo \"✅ 成功从远程分支 ${branch} 创建本地分支\"\n                  } catch (Exception e2) {\n                      echo \"⚠️ 远程分支 ${branch} 不存在或创建失败: ${e2.getMessage()}\"\n                      \n                      try {\n                          // 远程分支也不存在，基于基础分支创建新分支\n                          echo \"基于 ${langBaseBranch} 创建新分支 ${branch}...\"\n                          sshCommand(\n                              remote: tester,\n                              command: \"\"\"\n                                  cd /home/shr/iasp/run/lang/ &&\n                                  git checkout ${langBaseBranch} &&\n                                  git pull ${remoteName} ${langBaseBranch} &&\n                                  git checkout -b ${branch} &&\n                                  git push -u ${remoteName} ${branch}\n                              \"\"\"\n                          )\n                          echo \"✅ 成功创建并推送新分支 ${branch}\"\n                      } catch (Exception e3) {\n                          error \"❌ 创建新分支 ${branch} 失败: ${e3.getMessage()}\"\n                      }\n                  }\n              }\n          }\n      }\n  }\n\n   stage(romoteHost + '拉取代码仓') {\n       dir ('/home/shr/i18n/extract/') {\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/update_repo_branch.py /home/shr/code/script/trans_repo.json ${branch}\n           \"\"\"\n           echo \"✅ trans_repo.json切换到分支 ${branch}成功\"\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/modify_repo.py --file /home/shr/code/script/trans_repo.json --branch ${branch} --url 10.17.196.23\n           \"\"\"\n           echo \"✅ 修改JSON仓库配置：批量更新分支和URL\"\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/init_repo.py --path /home/shr/trans-code --file /home/shr/code/script/trans_repo.json --max-workers 8\n           \"\"\"\n           echo \"✅ 拉取最新代码\"\n       }\n   }\n  \n    stage(romoteHost + '生成TS') {\n       dir ('/home/shr/i18n/extract/') {\n           sshCommand remote: remote, command: \"\"\"\n                sh /home/shr/i18n/extract/run_pt_extract.sh --sp /home/shr/trans-code --env /home/shr/trans-code --pp /home/shr/trans-code/src/plat/\n           \"\"\"\n       }\n    }\n\n   for (lang in langList) {\n       stage(\"清除${testHost}的${lang.name}TS\") {\n           echo \"清理 ${lang.name}(${lang.code}) 数据\"\n           dir('/home/shr/trans-code/run') {\n               // 使用字符串拼接确保变量解析\n               sshCommand(\n                   remote: remote,\n                   command: \"ssh shr@\" + tester.host + \" \\\"rm -rf /home/shr/iasp/run/lang/\" + lang.code + \"/ts/\\\"\"\n               )\n           }\n       }\n   }\n  \n   for (lang in langList) {\n       stage(\"同步${romoteHost}的${lang.name}TS到${testHost}\") {\n           echo \"同步 ${lang.name}(${lang.code}) 数据\"\n           dir('/home/shr/trans-code/run') {\n               // 使用字符串拼接确保变量解析\n               sshCommand(\n                   remote: remote,\n                   command: \"scp -r /home/shr/trans-code/run/lang/\" + lang.code + \"/ts shr@\" + tester.host + \":/home/shr/iasp/run/lang/\" + lang.code\n               )\n           }\n       }\n   }\n  \n   stage(\"同步${romoteHost}的dic到${testHost}\") {\n       dir('/home/shr/trans-code/run') {\n           // 使用字符串拼接确保变量解析\n           sshCommand(\n               remote: remote,\n               command: \"scp -r /home/shr/trans-code/run/lang/dic/pt shr@\" + tester.host + \":/home/shr/iasp/run/lang/dic\"\n           )\n       }\n   }\n}\n-----------------------------------------------\n删除测试用的远程分支：\ngit push origin --delete test\n删除测试用的本地分支：\ngit branch -D test\n-----------------------------------------------\n希望还能可切测试机（切不了，比如102，104，经常装新包装新环境，没装git）\n---------------------\n统编任务中添加脚本，可修改repo.json的branch属性值，然后拉取最新代码时就能拉取不同分支的代码了\n\n通用方法写好后，每次开新版本，还是要新建一个新的任务，只是修改变量值，这样方便版本管理，不用每次都修改任务配置",
       "category": "功能",
       "priority": "高",
       "status": "测试中",
@@ -57,27 +57,7 @@
         "词库翻译"
       ],
       "createdAt": "2025-12-22 22:41:41",
-      "updatedAt": "2025-12-23 15:44:20",
-      "notes": ""
-    },
-    {
-      "id": "0004",
-      "title": "提醒妈妈下周不来做饭",
-      "description": "下周不来做饭了，因为元旦我们想出去玩，不在家",
-      "category": "功能",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [
-        "备忘录"
-      ],
-      "estimatedEffort": "1天",
-      "dependencies": [],
-      "tags": [
-        "备忘录"
-      ],
-      "createdAt": "2025-12-22 23:25:30",
-      "updatedAt": "2025-12-22 23:25:30",
+      "updatedAt": "2025-12-24 10:22:57",
       "notes": ""
     },
     {
@@ -178,27 +158,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-23 11:29:09",
-      "updatedAt": "2025-12-23 14:02:27",
-      "notes": ""
-    },
-    {
-      "id": "0010",
-      "title": "脚本切换测试机",
-      "description": "切成11.8",
-      "category": "功能",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [
-        "词库翻译"
-      ],
-      "estimatedEffort": "",
-      "dependencies": [],
-      "tags": [
-        "词库翻译"
-      ],
-      "createdAt": "2025-12-23 12:01:06",
-      "updatedAt": "2025-12-23 14:08:02",
+      "updatedAt": "2025-12-24 11:32:05",
       "notes": ""
     },
     {
@@ -214,9 +174,11 @@
       ],
       "estimatedEffort": "1天",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "需求缓冲池"
+      ],
       "createdAt": "2025-12-23 14:59:51",
-      "updatedAt": "2025-12-23 14:59:51",
+      "updatedAt": "2025-12-24 11:32:19",
       "notes": ""
     },
     {
@@ -328,11 +290,123 @@
       "createdAt": "2025-12-23 20:19:23",
       "updatedAt": "2025-12-23 20:19:23",
       "notes": ""
+    },
+    {
+      "id": "0018",
+      "title": "需求描述列表功能增强",
+      "description": "将需求描述从简单的单行文本输入升级为支持多条记录、时间追踪、状态管理和折叠/搜索功能的列表组件。由于添加和编辑功能已合并到 RequirementDetailPage.jsx，只需要修改这一个文件。",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 13:45:39",
+      "updatedAt": "2025-12-24 13:45:39",
+      "notes": ""
+    },
+    {
+      "id": "0019",
+      "title": "需求分析",
+      "description": "1.不要每次提交后立即就弹是否立刻分析，\n2.而且选择是否立即分析，如果选否，就不保存该需求了，这个逻辑也是bug，所以直接取消掉这个分析弹窗，\n3.转为一个静态的tab页（目前就有），在其中做的和拓展后的需求描述一样，此外还增加插入附件等功能",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-24 13:48:04",
+      "updatedAt": "2025-12-24 13:48:04",
+      "notes": ""
+    },
+    {
+      "id": "0020",
+      "title": "添加文字脚本-自动拷贝",
+      "description": "无须每次手动拷贝，而是先执行键盘ctrl+insert和ctrl+c（以避免在powershell等页面中没法成功复制）\n然后再读剪贴板",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "日报生成系统"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "日报生成系统"
+      ],
+      "createdAt": "2025-12-24 15:20:45",
+      "updatedAt": "2025-12-24 15:20:45",
+      "notes": ""
+    },
+    {
+      "id": "0021",
+      "title": "分页按钮的容量无效",
+      "description": "",
+      "category": "bug",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 15:21:34",
+      "updatedAt": "2025-12-24 15:21:34",
+      "notes": ""
+    },
+    {
+      "id": "0022",
+      "title": "送翻的聚合取消聚合",
+      "description": "1.因为是全局使用的，所以想外挂这个功能，\n2.使用词条导出的csv文件，点击按钮“送翻聚合”，选择需要关注的列（举例：选择[\"词条\",\"comment\"]，我就会把[\"词条\",\"comment\"]内容相同的都聚合在一起）（可能不同部门的需求不一样，比如说平台，我一般翻译的时候就会先中文一样的都统一翻，翻完之后再根据不同的comment修改对应英文，只需要看词条和comment一样的就行了）\n3.我根据我选定的几个列来去重，获得聚合后的csv文件，然后送翻，\n4.送翻后，点击按钮“送翻取消聚合”，选择聚合并添加上送翻后外文的csv文件和当初导出的csv文件，选择需要关注的列（举例：选择[\"词条\",\"comment\"]，我就会把带翻译文件中[\"词条\",\"comment\"]内容相同的翻译都填到当初导出的csv文件中）\n5.生成的文件，在excel中再检查一遍，无误后更新翻译\n\n注意：\n1.输入/输出格式：保持 CSV UTF-8，\n2.回填时提示缺失/冲突（颜色标注：灰色/黄色）",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-24 17:13:51",
+      "updatedAt": "2025-12-24 17:13:51",
+      "notes": ""
+    },
+    {
+      "id": "0023",
+      "title": "添加需求",
+      "description": "添加需求时，既有<-取消，也有取消，是不是功能重复了",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-24 17:17:21",
+      "updatedAt": "2025-12-24 17:17:21",
+      "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-23 20:19:23",
-    "totalCount": 17
+    "lastUpdated": "2025-12-24 17:17:21",
+    "totalCount": 21
   }
 }

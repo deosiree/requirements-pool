@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Table, Tag, Button, Space, Input, Select, message, Popconfirm, Modal, Checkbox, Divider } from 'antd'
 import { useNavigate } from 'react-router-dom'
-import { SearchOutlined, EyeOutlined, EditOutlined, DeleteOutlined, SettingOutlined } from '@ant-design/icons'
+import { SearchOutlined, EyeOutlined, DeleteOutlined, SettingOutlined } from '@ant-design/icons'
 import { requirementsAPI } from '../services/api'
 import dayjs from 'dayjs'
 
@@ -389,13 +389,6 @@ function RequirementsPage() {
             onClick={() => navigate(`/requirements/${record.id}`)}
           >
             查看
-          </Button>
-          <Button
-            type="link"
-            icon={<EditOutlined />}
-            onClick={() => navigate(`/requirements/${record.id}?edit=true`)}
-          >
-            编辑
           </Button>
           <Popconfirm
             title="确定要删除这个需求吗？"
