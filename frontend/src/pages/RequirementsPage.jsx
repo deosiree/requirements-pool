@@ -29,6 +29,12 @@ function RequirementsPage() {
   const [requirements, setRequirements] = useState([])
   const [loading, setLoading] = useState(false)
   
+  // 分页状态管理
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+  })
+  
   // 列显示状态和查询条件
   const [columnPreferences, setColumnPreferences] = useState(() => {
     // 从 localStorage 读取用户偏好
@@ -179,6 +185,17 @@ function RequirementsPage() {
   const visibleColumns = ALL_COLUMNS_CONFIG.filter(col => columnPreferences[col.key]?.visible !== false)
 
   const columns = [
+    {
+      title: '序号',
+      key: 'index',
+      width: 80,
+      fixed: 'left',
+      render: (_, __, index) => {
+        // 根据当前页码和页容量计算序号
+        const serialNumber = (pagination.current - 1) * pagination.pageSize + index + 1
+        return serialNumber
+      },
+    },
     {
       title: (
         <div>
@@ -408,8 +425,8 @@ function RequirementsPage() {
       ),
     },
   ].filter(col => {
-    // 操作列始终显示
-    if (col.key === 'action') return true
+    // 序号列和操作列始终显示
+    if (col.key === 'index' || col.key === 'action') return true
     // 根据用户偏好过滤列
     return visibleColumns.some(vc => vc.key === col.key)
   })
@@ -437,6 +454,24 @@ function RequirementsPage() {
     })
   }
 
+  // 处理页码和页容量切换
+  const handlePageChange = (page, size) => {
+    setPagination(prev => {
+      // 如果页容量改变了，重置到第1页
+      if (prev.pageSize !== size) {
+        return {
+          current: 1,
+          pageSize: size,
+        }
+      }
+      // 否则只是页码切换
+      return {
+        current: page,
+        pageSize: size,
+      }
+    })
+  }
+
   return (
     <div>
       <div style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -461,9 +496,11 @@ function RequirementsPage() {
         loading={loading}
         scroll={{ x: 1200 }}
         pagination={{
-          pageSize: 10,
+          current: pagination.current,
+          pageSize: pagination.pageSize,
           showSizeChanger: true,
           showTotal: (total) => `共 ${total} 条需求`,
+          onChange: handlePageChange,
         }}
       />
 
