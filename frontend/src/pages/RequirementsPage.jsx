@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Table, Tag, Button, Space, Input, Select, message, Popconfirm, Modal, Checkbox, Divider } from 'antd'
 import { useNavigate } from 'react-router-dom'
-import { SearchOutlined, EyeOutlined, DeleteOutlined, SettingOutlined } from '@ant-design/icons'
+import { SearchOutlined, EyeOutlined, DeleteOutlined, SettingOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons'
 import { requirementsAPI } from '../services/api'
 import dayjs from 'dayjs'
 
@@ -10,6 +10,35 @@ const { Option } = Select
 
 // localStorage key
 const COLUMN_PREFERENCES_KEY = 'requirements_table_column_preferences'
+// sessionStorage key for list state
+const LIST_STATE_KEY = 'requirements_list_state'
+
+// 保存列表状态到 sessionStorage
+const saveListState = (pagination, searchFilters, sortConfig) => {
+  try {
+    const state = {
+      pagination,
+      searchFilters,
+      sortConfig,
+    }
+    sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify(state))
+  } catch (e) {
+    console.error('保存列表状态失败:', e)
+  }
+}
+
+// 从 sessionStorage 加载列表状态
+const loadListState = () => {
+  try {
+    const saved = sessionStorage.getItem(LIST_STATE_KEY)
+    if (saved) {
+      return JSON.parse(saved)
+    }
+  } catch (e) {
+    console.error('读取列表状态失败:', e)
+  }
+  return null
+}
 
 // 所有列的配置
 const ALL_COLUMNS_CONFIG = [
@@ -30,9 +59,12 @@ function RequirementsPage() {
   const [loading, setLoading] = useState(false)
   
   // 分页状态管理
-  const [pagination, setPagination] = useState({
-    current: 1,
-    pageSize: 10,
+  const [pagination, setPagination] = useState(() => {
+    const state = loadListState()
+    return state?.pagination || {
+      current: 1,
+      pageSize: 10,
+    }
   })
   
   // 列显示状态和查询条件
@@ -55,16 +87,29 @@ function RequirementsPage() {
   
   const [columnSettingsVisible, setColumnSettingsVisible] = useState(false)
   
+  // 编辑状态
+  const [editingCell, setEditingCell] = useState(null) // { rowId, columnKey } 或 null
+  const [editingValue, setEditingValue] = useState(null)
+  
+  // 排序状态
+  const [sortConfig, setSortConfig] = useState(() => {
+    const state = loadListState()
+    return state?.sortConfig || null
+  }) // { columnKey, order: 'ascend' | 'descend' } 或 null
+  
   // 查询条件状态
-  const [searchFilters, setSearchFilters] = useState({
-    id: '',
-    title: '',
-    category: 'all',
-    priority: 'all',
-    status: 'all',
-    affectedProjects: '',
-    tags: [],
-    createdAt: '',
+  const [searchFilters, setSearchFilters] = useState(() => {
+    const state = loadListState()
+    return state?.searchFilters || {
+      id: '',
+      title: '',
+      category: 'all',
+      priority: 'all',
+      status: 'all',
+      affectedProjects: '',
+      tags: [],
+      createdAt: '',
+    }
   })
 
   const loadRequirements = useCallback(async () => {
@@ -101,6 +146,68 @@ function RequirementsPage() {
       message.error('删除失败')
     }
   }
+
+  // 双击编辑处理函数
+  const handleCellDoubleClick = useCallback((rowId, columnKey) => {
+    // 不可编辑的列：ID、序号、操作列、创建时间
+    if (['id', 'index', 'action', 'createdAt'].includes(columnKey)) {
+      return
+    }
+    const requirement = requirements.find(req => req.id === rowId)
+    if (!requirement) return
+    
+    let initialValue = requirement[columnKey]
+    // 处理数组类型
+    if (columnKey === 'affectedProjects' || columnKey === 'tags') {
+      initialValue = Array.isArray(initialValue) ? initialValue : []
+    }
+    
+    setEditingCell({ rowId, columnKey })
+    setEditingValue(initialValue)
+  }, [requirements])
+
+  // 保存编辑
+  const handleCellSave = useCallback(async (rowId, columnKey, value) => {
+    try {
+      await requirementsAPI.update(rowId, { [columnKey]: value })
+      message.success('保存成功')
+      // 更新本地状态
+      setRequirements(prev => prev.map(req => 
+        req.id === rowId ? { ...req, [columnKey]: value } : req
+      ))
+      setEditingCell(null)
+      setEditingValue(null)
+    } catch (error) {
+      message.error('保存失败')
+    }
+  }, [])
+
+  // 取消编辑
+  const handleCellCancel = useCallback(() => {
+    setEditingCell(null)
+    setEditingValue(null)
+  }, [])
+
+  // 排序处理函数
+  const handleSort = useCallback((columnKey) => {
+    // 不可排序的列：序号、操作列
+    if (['index', 'action'].includes(columnKey)) {
+      return
+    }
+    
+    setSortConfig(prev => {
+      if (!prev || prev.columnKey !== columnKey) {
+        // 新列，设置为升序
+        return { columnKey, order: 'ascend' }
+      } else if (prev.order === 'ascend') {
+        // 升序 -> 降序
+        return { columnKey, order: 'descend' }
+      } else {
+        // 降序 -> 取消排序
+        return null
+      }
+    })
+  }, [])
 
   const getPriorityColor = (priority) => {
     const colors = {
@@ -164,6 +271,62 @@ function RequirementsPage() {
     return true
   })
 
+  // 应用排序
+  const sortedAndFilteredRequirements = (() => {
+    if (!sortConfig) {
+      return filteredRequirements
+    }
+
+    const { columnKey, order } = sortConfig
+    const sorted = [...filteredRequirements].sort((a, b) => {
+      let aVal = a[columnKey]
+      let bVal = b[columnKey]
+
+      // 处理数组类型（影响项目、标签）
+      if (columnKey === 'affectedProjects' || columnKey === 'tags') {
+        aVal = Array.isArray(aVal) ? aVal.length : 0
+        bVal = Array.isArray(bVal) ? bVal.length : 0
+        return order === 'ascend' ? aVal - bVal : bVal - aVal
+      }
+
+      // 处理优先级（自定义顺序）
+      if (columnKey === 'priority') {
+        const priorityOrder = { '高': 3, '中': 2, '低': 1 }
+        aVal = priorityOrder[aVal] || 0
+        bVal = priorityOrder[bVal] || 0
+        return order === 'ascend' ? aVal - bVal : bVal - aVal
+      }
+
+      // 处理日期
+      if (columnKey === 'createdAt') {
+        aVal = dayjs(aVal).valueOf()
+        bVal = dayjs(bVal).valueOf()
+        return order === 'ascend' ? aVal - bVal : bVal - aVal
+      }
+
+      // 处理字符串
+      if (typeof aVal === 'string' && typeof bVal === 'string') {
+        return order === 'ascend' 
+          ? aVal.localeCompare(bVal, 'zh-CN')
+          : bVal.localeCompare(aVal, 'zh-CN')
+      }
+
+      // 处理数字
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return order === 'ascend' ? aVal - bVal : bVal - aVal
+      }
+
+      // 处理 null/undefined
+      if (aVal == null && bVal == null) return 0
+      if (aVal == null) return order === 'ascend' ? -1 : 1
+      if (bVal == null) return order === 'ascend' ? 1 : -1
+
+      return 0
+    })
+
+    return sorted
+  })()
+
   // 根据当前需求列表生成选项
   const tagOptions = Array.from(
     new Set(
@@ -184,6 +347,33 @@ function RequirementsPage() {
   // 根据用户偏好生成显示的列
   const visibleColumns = ALL_COLUMNS_CONFIG.filter(col => columnPreferences[col.key]?.visible !== false)
 
+  // 渲染排序图标
+  const renderSortIcon = (columnKey) => {
+    if (sortConfig && sortConfig.columnKey === columnKey) {
+      return sortConfig.order === 'ascend' 
+        ? <ArrowUpOutlined style={{ marginLeft: 4, color: '#1890ff' }} />
+        : <ArrowDownOutlined style={{ marginLeft: 4, color: '#1890ff' }} />
+    }
+    return <ArrowUpOutlined style={{ marginLeft: 4, color: '#d9d9d9', opacity: 0.3 }} />
+  }
+
+  // 创建可排序的表头
+  const createSortableTitle = (columnKey, titleText) => {
+    // 不可排序的列：序号、操作列
+    if (['index', 'action'].includes(columnKey)) {
+      return titleText
+    }
+    return (
+      <div 
+        style={{ cursor: 'pointer', userSelect: 'none' }}
+        onClick={() => handleSort(columnKey)}
+      >
+        {titleText}
+        {renderSortIcon(columnKey)}
+      </div>
+    )
+  }
+
   const columns = [
     {
       title: '序号',
@@ -199,7 +389,7 @@ function RequirementsPage() {
     {
       title: (
         <div>
-          <div>ID</div>
+          {createSortableTitle('id', 'ID')}
           {columnPreferences.id?.visible !== false && (
             <Input
               size="small"
@@ -219,7 +409,7 @@ function RequirementsPage() {
     {
       title: (
         <div>
-          <div>标题</div>
+          {createSortableTitle('title', '标题')}
           {columnPreferences.title?.visible !== false && (
             <Input
               size="small"
@@ -235,11 +425,35 @@ function RequirementsPage() {
       dataIndex: 'title',
       key: 'title',
       ellipsis: true,
+      render: (text, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'title'
+        if (isEditing) {
+          return (
+            <Input
+              value={editingValue}
+              onChange={(e) => setEditingValue(e.target.value)}
+              onPressEnter={() => handleCellSave(record.id, 'title', editingValue)}
+              onBlur={() => handleCellSave(record.id, 'title', editingValue)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+              autoFocus
+            />
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'title')}>
+            {text || '-'}
+          </div>
+        )
+      },
     },
     {
       title: (
         <div>
-          <div>分类</div>
+          {createSortableTitle('category', '分类')}
           {columnPreferences.category?.visible !== false && (
             <Select
               size="small"
@@ -260,11 +474,38 @@ function RequirementsPage() {
       dataIndex: 'category',
       key: 'category',
       width: 150,
+      render: (text, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'category'
+        if (isEditing) {
+          return (
+            <Select
+              value={editingValue}
+              onChange={(value) => handleCellSave(record.id, 'category', value)}
+              style={{ width: '100%' }}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+            >
+              {categoryOptions.map(opt => (
+                <Option key={opt.value} value={opt.value}>{opt.label}</Option>
+              ))}
+            </Select>
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'category')}>
+            {text || '-'}
+          </div>
+        )
+      },
     },
     {
       title: (
         <div>
-          <div>优先级</div>
+          {createSortableTitle('priority', '优先级')}
           {columnPreferences.priority?.visible !== false && (
             <Select
               size="small"
@@ -285,14 +526,38 @@ function RequirementsPage() {
       dataIndex: 'priority',
       key: 'priority',
       width: 150,
-      render: (priority) => (
-        <Tag color={getPriorityColor(priority)}>{priority}</Tag>
-      ),
+      render: (priority, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'priority'
+        if (isEditing) {
+          return (
+            <Select
+              value={editingValue}
+              onChange={(value) => handleCellSave(record.id, 'priority', value)}
+              style={{ width: '100%' }}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+            >
+              <Option value="高">高</Option>
+              <Option value="中">中</Option>
+              <Option value="低">低</Option>
+            </Select>
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'priority')}>
+            <Tag color={getPriorityColor(priority)}>{priority}</Tag>
+          </div>
+        )
+      },
     },
     {
       title: (
         <div>
-          <div>状态</div>
+          {createSortableTitle('status', '状态')}
           {columnPreferences.status?.visible !== false && (
             <Select
               size="small"
@@ -317,14 +582,42 @@ function RequirementsPage() {
       dataIndex: 'status',
       key: 'status',
       width: 150,
-      render: (status) => (
-        <Tag color={getStatusColor(status)}>{status}</Tag>
-      ),
+      render: (status, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'status'
+        if (isEditing) {
+          return (
+            <Select
+              value={editingValue}
+              onChange={(value) => handleCellSave(record.id, 'status', value)}
+              style={{ width: '100%' }}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+            >
+              <Option value="待评估">待评估</Option>
+              <Option value="已评估">已评估</Option>
+              <Option value="规划中">规划中</Option>
+              <Option value="开发中">开发中</Option>
+              <Option value="测试中">测试中</Option>
+              <Option value="已完成">已完成</Option>
+              <Option value="已取消">已取消</Option>
+            </Select>
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'status')}>
+            <Tag color={getStatusColor(status)}>{status}</Tag>
+          </div>
+        )
+      },
     },
     {
       title: (
         <div>
-          <div>影响项目</div>
+          {createSortableTitle('affectedProjects', '影响项目')}
           {columnPreferences.affectedProjects?.visible !== false && (
             <Input
               size="small"
@@ -340,12 +633,36 @@ function RequirementsPage() {
       dataIndex: 'affectedProjects',
       key: 'affectedProjects',
       width: 180,
-      render: (projects) => projects?.join(', ') || '-',
+      render: (projects, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'affectedProjects'
+        if (isEditing) {
+          return (
+            <Select
+              mode="tags"
+              value={editingValue || []}
+              onChange={(value) => handleCellSave(record.id, 'affectedProjects', value)}
+              style={{ width: '100%' }}
+              autoFocus
+              options={projectOptions}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+            />
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'affectedProjects')}>
+            {projects?.join(', ') || '-'}
+          </div>
+        )
+      },
     },
     {
       title: (
         <div>
-          <div>标签</div>
+          {createSortableTitle('tags', '标签')}
           {columnPreferences.tags?.visible !== false && (
             <Select
               size="small"
@@ -363,19 +680,42 @@ function RequirementsPage() {
       dataIndex: 'tags',
       key: 'tags',
       width: 250,
-      render: (tags) =>
-        Array.isArray(tags) && tags.length > 0
-          ? tags.map((tag) => (
-              <Tag key={tag} style={{ marginBottom: 4 }}>
-                {tag}
-              </Tag>
-            ))
-          : '-',
+      render: (tags, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'tags'
+        if (isEditing) {
+          return (
+            <Select
+              mode="tags"
+              value={editingValue || []}
+              onChange={(value) => handleCellSave(record.id, 'tags', value)}
+              style={{ width: '100%' }}
+              autoFocus
+              options={tagOptions}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+            />
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'tags')}>
+            {Array.isArray(tags) && tags.length > 0
+              ? tags.map((tag) => (
+                  <Tag key={tag} style={{ marginBottom: 4 }}>
+                    {tag}
+                  </Tag>
+                ))
+              : '-'}
+          </div>
+        )
+      },
     },
     {
       title: (
         <div>
-          <div>创建时间</div>
+          {createSortableTitle('createdAt', '创建时间')}
           {columnPreferences.createdAt?.visible !== false && (
             <Input
               size="small"
@@ -403,7 +743,7 @@ function RequirementsPage() {
           <Button
             type="link"
             icon={<EyeOutlined />}
-            onClick={() => navigate(`/requirements/${record.id}`)}
+            onClick={() => handleViewDetail(record.id)}
           >
             查看
           </Button>
@@ -472,6 +812,12 @@ function RequirementsPage() {
     })
   }
 
+  // 处理查看详情，保存状态后跳转
+  const handleViewDetail = (id) => {
+    saveListState(pagination, searchFilters, sortConfig)
+    navigate(`/requirements/${id}`)
+  }
+
   return (
     <div>
       <div style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -491,7 +837,7 @@ function RequirementsPage() {
 
       <Table
         columns={columns}
-        dataSource={filteredRequirements}
+        dataSource={sortedAndFilteredRequirements}
         rowKey="id"
         loading={loading}
         scroll={{ x: 1200 }}

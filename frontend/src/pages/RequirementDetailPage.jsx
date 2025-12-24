@@ -330,63 +330,75 @@ function RequirementDetailPage() {
 
   return (
     <div>
-      <Space style={{ marginBottom: '16px' }}>
-        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/requirements')}>
-          {isAddMode ? '取消' : '返回列表'}
-        </Button>
-        {!isAddMode && (
-          <Button
-            type="primary"
-            icon={<BarChartOutlined />}
-            onClick={handleAnalyze}
-            loading={analyzing}
-          >
-            分析需求
+      <div style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 10,
+        background: '#fff',
+        padding: '16px 0',
+        marginBottom: '16px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+      }}>
+        <Space>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/requirements')}>
+            返回列表
           </Button>
-        )}
-        {!editData && !isAddMode && (
-          <Button icon={<EditOutlined />} onClick={() => {
-            const formData = {
-              ...requirement,
-              // category 在 tags 模式下需要是数组
-              category: Array.isArray(requirement.category)
-                ? requirement.category
-                : requirement.category
-                  ? [requirement.category]
-                  : ['功能'],
-              tags: Array.isArray(requirement.tags)
-                ? requirement.tags
-                : requirement.tags
-                  ? [requirement.tags]
-                  : [],
-              affectedProjects: Array.isArray(requirement.affectedProjects)
-                ? requirement.affectedProjects
-                : requirement.affectedProjects
-                  ? [requirement.affectedProjects]
-                  : [],
-            }
-            setEditData(formData)
-            editForm.setFieldsValue(formData)
-          }}>
-            编辑
-          </Button>
-        )}
-        {editData && (
-          <>
-            <Button type="primary" onClick={() => editForm.submit()} loading={saving}>
-              {isAddMode ? '提交' : '保存'}
+          {!isAddMode && (
+            <Button
+              type="primary"
+              icon={<BarChartOutlined />}
+              onClick={handleAnalyze}
+              loading={analyzing}
+            >
+              分析需求
             </Button>
-            <Button onClick={handleCancel}>
-              取消
+          )}
+          {!editData && !isAddMode && (
+            <Button icon={<EditOutlined />} onClick={() => {
+              const formData = {
+                ...requirement,
+                // category 在 tags 模式下需要是数组
+                category: Array.isArray(requirement.category)
+                  ? requirement.category
+                  : requirement.category
+                    ? [requirement.category]
+                    : ['功能'],
+                tags: Array.isArray(requirement.tags)
+                  ? requirement.tags
+                  : requirement.tags
+                    ? [requirement.tags]
+                    : [],
+                affectedProjects: Array.isArray(requirement.affectedProjects)
+                  ? requirement.affectedProjects
+                  : requirement.affectedProjects
+                    ? [requirement.affectedProjects]
+                    : [],
+              }
+              setEditData(formData)
+              editForm.setFieldsValue(formData)
+            }}>
+              编辑
             </Button>
-          </>
-        )}
-        {!isAddMode && !editData && (
-          <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>
-            删除
-          </Button>
-        )}
-      </Space>
+          )}
+          {editData && (
+            <>
+              <Button type="primary" onClick={() => editForm.submit()} loading={saving}>
+                {isAddMode ? '提交' : '保存'}
+              </Button>
+              {!isAddMode && (
+                <Button onClick={handleCancel}>
+                  取消
+                </Button>
+              )}
+            </>
+          )}
+          {!isAddMode && !editData && (
+            <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>
+              删除
+            </Button>
+          )}
+        </Space>
+      </div>
 
       <Tabs
         defaultActiveKey="detail"

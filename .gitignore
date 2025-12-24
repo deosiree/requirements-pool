@@ -4,3 +4,13 @@ node_modules/
 .vscode/
 .idea/
 
+# 构建输出目录
+dist-electron/
+frontend/dist/
+frontend/node_modules/
+
+# 临时文件
+*.tmp
+*.temp
+.cache/
+

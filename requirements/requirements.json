@@ -6,7 +6,7 @@
       "description": "1.已验证截图会读取并生成\n2.验证git仓推送的读取功能，未生效，比如我的日报生成工具的推送，他就没读到，待验证",
       "category": "功能",
       "priority": "高",
-      "status": "开发中",
+      "status": "测试中",
       "impact": {},
       "affectedProjects": [
         "日报生成系统"
@@ -17,28 +17,8 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-21 23:43:13",
-      "updatedAt": "2025-12-24 11:58:59",
+      "updatedAt": "2025-12-24 21:36:10",
       "notes": "xxx"
-    },
-    {
-      "id": "0002",
-      "title": "分文件夹关联需求",
-      "description": "希望能有多个tags，以便我从不同维度来分类我的需求\n1.按项目分\n2.按优先级分\n3.按工作量分\n4。。。。",
-      "category": "功能",
-      "priority": "中",
-      "status": "开发中",
-      "impact": {},
-      "affectedProjects": [
-        "需求缓冲池"
-      ],
-      "estimatedEffort": "1天",
-      "dependencies": [],
-      "tags": [
-        "需求缓冲池"
-      ],
-      "createdAt": "2025-12-21 23:47:54",
-      "updatedAt": "2025-12-23 14:03:17",
-      "notes": ""
     },
     {
       "id": "0003",
@@ -46,7 +26,7 @@
       "description": "node {\n  // 配置参数\n  def branch = \"mon-cn-1.4.0\"          // 目标分支名称\n  def langList = [\n    [name: \"英文\", code: \"en_US\"],\n    [name: \"俄文\", code: \"ru_RU\"],\n    [name: \"西文\", code: \"es_ES\"],\n    // [name: \"法文\", code: \"fr_FR\"],\n    [name: \"中文\", code: \"zh_CN\"],\n  ]// 所有语言信息\n  def romoteHost = \"115\"// 服务端\n  def testHost = \"28\"// 测试机\n\n  def remoteName = \"origin\"             // 远程仓库名称\n  def codeBaseBranch = \"base\"           // 代码仓基础分支名称\n  def langBaseBranch = \"develop\"           // 翻译仓基础分支名称\n\n  def remote = [:]// 服务端\n  remote.name = 'run'\n  remote.host = '10.17.196.' + romoteHost\n  remote.user = 'shr'\n  remote.password = 'SYhr_5000'\n  remote.allowAnyHosts = true\n  \n  def tester = [:]// 测试机\n  tester.name = 'run'\n  tester.host = '10.17.196.' + testHost\n  tester.user = 'shr'\n  tester.password = 'SYhr_5000'\n  tester.allowAnyHosts = true\n  \n  // stage('更新115的代码分支') {\n  //     dir('/home/shr/trans-code') {\n  //         script {\n  //             try {\n  //                 // 尝试切换到本地分支（如果存在）\n  //                 echo \"尝试切换到本地分支 ${branch}...\"\n  //                 sshCommand(\n  //                     remote: remote,\n  //                     command: \"\"\"\n  //                         cd /home/shr/trans-code &&\n  //                         git reset --hard HEAD &&\n  //                         git clean -fd &&\n  //                         git checkout ${branch}\n  //                     \"\"\"\n  //                 )\n  //                 echo \"✅ 成功切换到本地分支 ${branch}\"\n                  \n  //                 // 拉取远程最新代码（如果存在远程分支）\n  //                 try {\n  //                     sshCommand(\n  //                         remote: remote,\n  //                         command: \"\"\"\n  //                             cd /home/shr/trans-code &&\n  //                             git fetch ${remoteName} &&\n  //                             git reset --hard ${remoteName}/${branch}\n  //                         \"\"\"\n  //                     )\n  //                     echo \"✅ 已更新本地分支 ${branch} 到远程最新状态\"\n  //                 } catch (Exception e) {\n  //                     echo \"⚠️ 无法拉取远程分支 ${branch}，可能不存在或网络问题: ${e.getMessage()}\"\n  //                 }\n  //             } catch (Exception e1) {\n  //                 echo \"⚠️ 本地分支 ${branch} 不存在或切换失败: ${e1.getMessage()}\"\n                  \n  //                 try {\n  //                     // 尝试从远程分支创建本地分支\n  //                     echo \"尝试从远程分支 ${branch} 创建本地分支...\"\n  //                     sshCommand(\n  //                         remote: remote,\n  //                         command: \"\"\"\n  //                             cd /home/shr/trans-code &&\n  //                             git fetch ${remoteName} &&\n  //                             git checkout -b ${branch} ${remoteName}/${branch}\n  //                         \"\"\"\n  //                     )\n  //                     echo \"✅ 成功从远程分支 ${branch} 创建本地分支\"\n  //                 } catch (Exception e2) {\n  //                     echo \"⚠️ 远程分支 ${branch} 不存在或创建失败: ${e2.getMessage()}\"\n                      \n  //                     try {\n  //                         // 远程分支也不存在，基于基础分支创建新分支\n  //                         echo \"基于 ${codeBaseBranch} 创建新分支 ${branch}...\"\n  //                         sshCommand(\n  //                             remote: remote,\n  //                             command: \"\"\"\n  //                                 cd /home/shr/trans-code &&\n  //                                 git checkout ${codeBaseBranch} &&\n  //                                 git pull ${remoteName} ${codeBaseBranch} &&\n  //                                 git checkout -b ${branch} &&\n  //                                 git push -u ${remoteName} ${branch}\n  //                             \"\"\"\n  //                         )\n  //                         echo \"✅ 成功创建并推送新分支 ${branch}\"\n  //                     } catch (Exception e3) {\n  //                         error \"❌ 创建新分支 ${branch} 失败: ${e3.getMessage()}\"\n  //                     }\n  //                 }\n  //             }\n  //         }\n  //     }\n  // }\n\n  stage('更新' + testHost + '的翻译分支') {\n      dir('/home/shr/iasp/run/lang/') {\n          script {\n              try {\n                  // 尝试切换到本地分支（如果存在）\n                  echo \"尝试切换到本地分支 ${branch}...\"\n                  sshCommand(\n                      remote: tester,\n                      command: \"\"\"\n                          cd /home/shr/iasp/run/lang/ &&\n                          git reset --hard HEAD &&\n                          git clean -fd &&\n                          git checkout ${branch}\n                      \"\"\"\n                  )\n                  echo \"✅ 成功切换到本地分支 ${branch}\"\n                  \n                  // 拉取远程最新代码（如果存在远程分支）\n                  try {\n                      sshCommand(\n                          remote: tester,\n                          command: \"\"\"\n                              cd /home/shr/iasp/run/lang/ &&\n                              git fetch ${remoteName} &&\n                              git reset --hard ${remoteName}/${branch}\n                          \"\"\"\n                      )\n                      echo \"✅ 已更新本地分支 ${branch} 到远程最新状态\"\n                  } catch (Exception e) {\n                      echo \"⚠️ 无法拉取远程分支 ${branch}，可能不存在或网络问题: ${e.getMessage()}\"\n\n                      try {\n                        // 本地分支存在，远程分支不存在，基于基础分支创建新分支\n                        echo \"尝试从根据本地分支 ${branch} 推送新远程分支 ${remoteName}/${branch}...\"\n                        sshCommand(\n                            remote: tester,\n                            command: \"\"\"\n                                cd /home/shr/iasp/run/lang/ &&\n                                git push -u ${remoteName} ${branch}\n                            \"\"\"\n                        )\n                        echo \"✅ 成功推送新远程分支 ${remoteName}/${branch}\"\n                    } catch (Exception e3) {\n                        error \"❌ 创建新远程分支 ${branch} 失败: ${e3.getMessage()}\"\n                    }\n                  }\n              } catch (Exception e1) {\n                  echo \"⚠️ 本地分支 ${branch} 不存在或切换失败: ${e1.getMessage()}\"\n                  \n                  try {\n                      // 尝试从远程分支创建本地分支\n                      echo \"尝试从远程分支 ${branch} 创建本地分支...\"\n                      sshCommand(\n                          remote: tester,\n                          command: \"\"\"\n                              cd /home/shr/iasp/run/lang/ &&\n                              git fetch ${remoteName} &&\n                              git checkout -b ${branch} ${remoteName}/${branch}\n                          \"\"\"\n                      )\n                      echo \"✅ 成功从远程分支 ${branch} 创建本地分支\"\n                  } catch (Exception e2) {\n                      echo \"⚠️ 远程分支 ${branch} 不存在或创建失败: ${e2.getMessage()}\"\n                      \n                      try {\n                          // 远程分支也不存在，基于基础分支创建新分支\n                          echo \"基于 ${langBaseBranch} 创建新分支 ${branch}...\"\n                          sshCommand(\n                              remote: tester,\n                              command: \"\"\"\n                                  cd /home/shr/iasp/run/lang/ &&\n                                  git checkout ${langBaseBranch} &&\n                                  git pull ${remoteName} ${langBaseBranch} &&\n                                  git checkout -b ${branch} &&\n                                  git push -u ${remoteName} ${branch}\n                              \"\"\"\n                          )\n                          echo \"✅ 成功创建并推送新分支 ${branch}\"\n                      } catch (Exception e3) {\n                          error \"❌ 创建新分支 ${branch} 失败: ${e3.getMessage()}\"\n                      }\n                  }\n              }\n          }\n      }\n  }\n\n   stage(romoteHost + '拉取代码仓') {\n       dir ('/home/shr/i18n/extract/') {\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/update_repo_branch.py /home/shr/code/script/trans_repo.json ${branch}\n           \"\"\"\n           echo \"✅ trans_repo.json切换到分支 ${branch}成功\"\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/modify_repo.py --file /home/shr/code/script/trans_repo.json --branch ${branch} --url 10.17.196.23\n           \"\"\"\n           echo \"✅ 修改JSON仓库配置：批量更新分支和URL\"\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/init_repo.py --path /home/shr/trans-code --file /home/shr/code/script/trans_repo.json --max-workers 8\n           \"\"\"\n           echo \"✅ 拉取最新代码\"\n       }\n   }\n  \n    stage(romoteHost + '生成TS') {\n       dir ('/home/shr/i18n/extract/') {\n           sshCommand remote: remote, command: \"\"\"\n                sh /home/shr/i18n/extract/run_pt_extract.sh --sp /home/shr/trans-code --env /home/shr/trans-code --pp /home/shr/trans-code/src/plat/\n           \"\"\"\n       }\n    }\n\n   for (lang in langList) {\n       stage(\"清除${testHost}的${lang.name}TS\") {\n           echo \"清理 ${lang.name}(${lang.code}) 数据\"\n           dir('/home/shr/trans-code/run') {\n               // 使用字符串拼接确保变量解析\n               sshCommand(\n                   remote: remote,\n                   command: \"ssh shr@\" + tester.host + \" \\\"rm -rf /home/shr/iasp/run/lang/\" + lang.code + \"/ts/\\\"\"\n               )\n           }\n       }\n   }\n  \n   for (lang in langList) {\n       stage(\"同步${romoteHost}的${lang.name}TS到${testHost}\") {\n           echo \"同步 ${lang.name}(${lang.code}) 数据\"\n           dir('/home/shr/trans-code/run') {\n               // 使用字符串拼接确保变量解析\n               sshCommand(\n                   remote: remote,\n                   command: \"scp -r /home/shr/trans-code/run/lang/\" + lang.code + \"/ts shr@\" + tester.host + \":/home/shr/iasp/run/lang/\" + lang.code\n               )\n           }\n       }\n   }\n  \n   stage(\"同步${romoteHost}的dic到${testHost}\") {\n       dir('/home/shr/trans-code/run') {\n           // 使用字符串拼接确保变量解析\n           sshCommand(\n               remote: remote,\n               command: \"scp -r /home/shr/trans-code/run/lang/dic/pt shr@\" + tester.host + \":/home/shr/iasp/run/lang/dic\"\n           )\n       }\n   }\n}\n-----------------------------------------------\n删除测试用的远程分支：\ngit push origin --delete test\n删除测试用的本地分支：\ngit branch -D test\n-----------------------------------------------\n希望还能可切测试机（切不了，比如102，104，经常装新包装新环境，没装git）\n---------------------\n统编任务中添加脚本，可修改repo.json的branch属性值，然后拉取最新代码时就能拉取不同分支的代码了\n\n通用方法写好后，每次开新版本，还是要新建一个新的任务，只是修改变量值，这样方便版本管理，不用每次都修改任务配置",
       "category": "功能",
       "priority": "高",
-      "status": "测试中",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "词库翻译"
@@ -57,7 +37,7 @@
         "词库翻译"
       ],
       "createdAt": "2025-12-22 22:41:41",
-      "updatedAt": "2025-12-24 10:22:57",
+      "updatedAt": "2025-12-24 21:36:33",
       "notes": ""
     },
     {
@@ -142,63 +122,23 @@
       "notes": ""
     },
     {
-      "id": "0009",
-      "title": "编辑分类，且不能编辑需求描述，且不能查询分类",
-      "description": "不能编辑分类，不是所有都是功能的",
-      "category": "功能",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [
-        "需求缓冲池"
-      ],
-      "estimatedEffort": "1天",
-      "dependencies": [],
-      "tags": [
-        "需求缓冲池"
-      ],
-      "createdAt": "2025-12-23 11:29:09",
-      "updatedAt": "2025-12-24 11:32:05",
-      "notes": ""
-    },
-    {
-      "id": "0011",
-      "title": "编辑页-保存等按钮，冻结在上层，不要随滚动条消失",
-      "description": "1.需求描述不要必填\n2.保存等按钮",
-      "category": "功能",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [
-        "需求缓冲池"
-      ],
-      "estimatedEffort": "1天",
-      "dependencies": [],
-      "tags": [
-        "需求缓冲池"
-      ],
-      "createdAt": "2025-12-23 14:59:51",
-      "updatedAt": "2025-12-24 11:32:19",
-      "notes": ""
-    },
-    {
       "id": "0012",
       "title": "冻结保护按钮在首行",
       "description": "冻结保护按钮在首行，不随滚动条下浮",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "测试中",
       "impact": {},
       "affectedProjects": [
-        "日报生成系统"
+        "需求缓冲池"
       ],
       "estimatedEffort": "",
       "dependencies": [],
       "tags": [
-        "日报生成系统"
+        "需求缓冲池"
       ],
       "createdAt": "2025-12-23 15:01:15",
-      "updatedAt": "2025-12-24 19:13:28",
+      "updatedAt": "2025-12-24 22:09:29",
       "notes": ""
     },
     {
@@ -227,7 +167,7 @@
       "description": "1.需求描述不为必选\n2.状态在编辑中也希望可以编辑\n3.每一列都提供根据当前列升序/降序排序，默认根据状态来排序，状态排序顺序默认为从前到后",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -238,7 +178,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-23 15:04:43",
-      "updatedAt": "2025-12-24 19:13:43",
+      "updatedAt": "2025-12-24 21:43:21",
       "notes": ""
     },
     {
@@ -247,7 +187,7 @@
       "description": "分页按钮的size有问题\n\n影响项目也没写入标签中（新建时）",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -258,27 +198,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-23 15:05:14",
-      "updatedAt": "2025-12-23 15:06:03",
-      "notes": ""
-    },
-    {
-      "id": "0016",
-      "title": "需求描述",
-      "description": "需求描述的文本，希望能添加分行符---------、删除符等类似options的富文本输入，不用所有都支持，目前只需要分行符和删除符，最多再扩充一个有序序号",
-      "category": "功能",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [
-        "需求缓冲池"
-      ],
-      "estimatedEffort": "",
-      "dependencies": [],
-      "tags": [
-        "需求缓冲池"
-      ],
-      "createdAt": "2025-12-23 15:07:42",
-      "updatedAt": "2025-12-24 19:13:51",
+      "updatedAt": "2025-12-24 21:38:19",
       "notes": ""
     },
     {
@@ -303,10 +223,10 @@
     },
     {
       "id": "0018",
-      "title": "需求描述列表功能增强",
+      "title": "“需求描述”列表功能增强",
       "description": "将需求描述从简单的单行文本输入升级为支持多条记录、时间追踪、状态管理和折叠/搜索功能的列表组件。由于添加和编辑功能已合并到 RequirementDetailPage.jsx，只需要修改这一个文件。",
       "category": "功能",
-      "priority": "中",
+      "priority": "低",
       "status": "待评估",
       "impact": {},
       "affectedProjects": [
@@ -318,15 +238,15 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 13:45:39",
-      "updatedAt": "2025-12-24 13:45:39",
+      "updatedAt": "2025-12-24 22:03:29",
       "notes": ""
     },
     {
       "id": "0019",
-      "title": "需求分析",
+      "title": "分析需求的功能",
       "description": "1.不要每次提交后立即就弹是否立刻分析，\n2.而且选择是否立即分析，如果选否，就不保存该需求了，这个逻辑也是bug，所以直接取消掉这个分析弹窗，\n3.转为一个静态的tab页（目前就有），在其中做的和拓展后的需求描述一样，此外还增加插入附件等功能",
       "category": "功能",
-      "priority": "中",
+      "priority": "低",
       "status": "待评估",
       "impact": {},
       "affectedProjects": [
@@ -338,7 +258,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 13:48:04",
-      "updatedAt": "2025-12-24 19:14:14",
+      "updatedAt": "2025-12-24 22:03:32",
       "notes": ""
     },
     {
@@ -359,26 +279,6 @@
       ],
       "createdAt": "2025-12-24 15:20:45",
       "updatedAt": "2025-12-24 15:20:45",
-      "notes": ""
-    },
-    {
-      "id": "0021",
-      "title": "分页按钮的容量无效",
-      "description": "",
-      "category": "bug",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [
-        "需求缓冲池"
-      ],
-      "estimatedEffort": "",
-      "dependencies": [],
-      "tags": [
-        "需求缓冲池"
-      ],
-      "createdAt": "2025-12-24 15:21:34",
-      "updatedAt": "2025-12-24 15:21:34",
       "notes": ""
     },
     {
@@ -403,11 +303,11 @@
     },
     {
       "id": "0023",
-      "title": "添加需求",
+      "title": "添加需求的取消按钮是否功能重复",
       "description": "添加需求时，既有<-取消，也有取消，是不是功能重复了",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "测试中",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -418,7 +318,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 17:17:21",
-      "updatedAt": "2025-12-24 19:14:29",
+      "updatedAt": "2025-12-24 22:12:52",
       "notes": ""
     },
     {
@@ -427,7 +327,7 @@
       "description": "需求列表处，双击可编辑标题、状态等，除了id，所有展示列都可以修改\n1.方便我修改状态\n2.修改优先级和标题也很常见，不需要我每次点进去进行修改",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -438,13 +338,69 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 19:12:41",
-      "updatedAt": "2025-12-24 19:12:41",
+      "updatedAt": "2025-12-24 21:43:35",
+      "notes": ""
+    },
+    {
+      "id": "0025",
+      "title": "跳转到具体某一条需求后记录当前页信息，在退回到需求列表页后，仍回到原来位置，保持原来的查询条件，而不是完全初始化了",
+      "description": "",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 21:38:08",
+      "updatedAt": "2025-12-24 22:03:51",
+      "notes": ""
+    },
+    {
+      "id": "0026",
+      "title": "左侧导航栏增加目录结构",
+      "description": "左侧导航栏增加目录结构\n1.+添加需求去掉\n2.右键目录，右键菜单有“添加目录”\n3.点击目录，显示该目录下的所有需求\n4.可以拖拽目录，以达到修改目录结构的功能\n5.在哪个目录下生成的，就属于哪个目录，拖拽后仍属于\n6.a目录包含b目录，则在a目录中即可以看到属于a目录的需求，也能看到属于b目录的需求\n7.当前数据的迁移：修改属性“受影响的项目“为“目录分类“，”目录分类“才为当前需求列表的目录结构树形",
+      "category": "功能",
+      "priority": "低",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 22:00:13",
+      "updatedAt": "2025-12-24 22:03:39",
+      "notes": ""
+    },
+    {
+      "id": "0027",
+      "title": "打包功能",
+      "description": "参考抖音上看来的，有免费的打包方案的",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-24 22:14:24",
+      "updatedAt": "2025-12-24 22:14:24",
       "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-24 19:14:29",
-    "totalCount": 22
+    "lastUpdated": "2025-12-24 22:14:24",
+    "totalCount": 20
   }
 }
