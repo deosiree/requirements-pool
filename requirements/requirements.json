@@ -194,9 +194,11 @@
       ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "日报生成系统"
+      ],
       "createdAt": "2025-12-23 15:01:15",
-      "updatedAt": "2025-12-23 15:01:15",
+      "updatedAt": "2025-12-24 19:13:28",
       "notes": ""
     },
     {
@@ -212,9 +214,11 @@
       ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "日报生成系统"
+      ],
       "createdAt": "2025-12-23 15:01:46",
-      "updatedAt": "2025-12-23 15:01:46",
+      "updatedAt": "2025-12-24 19:13:34",
       "notes": ""
     },
     {
@@ -230,9 +234,11 @@
       ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "需求缓冲池"
+      ],
       "createdAt": "2025-12-23 15:04:43",
-      "updatedAt": "2025-12-23 15:04:43",
+      "updatedAt": "2025-12-24 19:13:43",
       "notes": ""
     },
     {
@@ -268,9 +274,11 @@
       ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "需求缓冲池"
+      ],
       "createdAt": "2025-12-23 15:07:42",
-      "updatedAt": "2025-12-23 15:07:42",
+      "updatedAt": "2025-12-24 19:13:51",
       "notes": ""
     },
     {
@@ -286,9 +294,11 @@
       ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "日报生成系统"
+      ],
       "createdAt": "2025-12-23 20:19:23",
-      "updatedAt": "2025-12-23 20:19:23",
+      "updatedAt": "2025-12-24 19:13:57",
       "notes": ""
     },
     {
@@ -319,12 +329,16 @@
       "priority": "中",
       "status": "待评估",
       "impact": {},
-      "affectedProjects": [],
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "需求缓冲池"
+      ],
       "createdAt": "2025-12-24 13:48:04",
-      "updatedAt": "2025-12-24 13:48:04",
+      "updatedAt": "2025-12-24 19:14:14",
       "notes": ""
     },
     {
@@ -395,18 +409,42 @@
       "priority": "中",
       "status": "待评估",
       "impact": {},
-      "affectedProjects": [],
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "需求缓冲池"
+      ],
       "createdAt": "2025-12-24 17:17:21",
-      "updatedAt": "2025-12-24 17:17:21",
+      "updatedAt": "2025-12-24 19:14:29",
+      "notes": ""
+    },
+    {
+      "id": "0024",
+      "title": "需求列表处，双击可编辑标题、状态等，除了id，所有展示列都可以修改",
+      "description": "需求列表处，双击可编辑标题、状态等，除了id，所有展示列都可以修改\n1.方便我修改状态\n2.修改优先级和标题也很常见，不需要我每次点进去进行修改",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 19:12:41",
+      "updatedAt": "2025-12-24 19:12:41",
       "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-24 17:17:21",
-    "totalCount": 21
+    "lastUpdated": "2025-12-24 19:14:29",
+    "totalCount": 22
   }
 }
