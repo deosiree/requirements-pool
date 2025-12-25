@@ -124,10 +124,12 @@ function RequirementsPage() {
     }
   }, [])
 
+  // 数据加载相关
   useEffect(() => {
     loadRequirements()
   }, [loadRequirements])
 
+  // 状态持久化相关
   // 保存列偏好到 localStorage
   useEffect(() => {
     try {
@@ -136,6 +138,11 @@ function RequirementsPage() {
       console.error('保存列偏好失败:', e)
     }
   }, [columnPreferences])
+
+  // 自动保存列表状态到 sessionStorage
+  useEffect(() => {
+    saveListState(pagination, searchFilters, sortConfig)
+  }, [pagination, searchFilters, sortConfig])
 
   const handleDelete = async (id) => {
     try {

@@ -107,7 +107,7 @@
       "description": "必选是否分析-是，不选就不保存了，这个逻辑是错误的，分析需求不是必填项，保存完也无需强制我选择是否要分析，是否要分析的那个弹窗整个都是多余的，分析需求的tab页就放在那里待开发",
       "category": "功能",
       "priority": "中",
-      "status": "规划中",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -118,7 +118,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-23 15:01:46",
-      "updatedAt": "2025-12-25 18:39:27",
+      "updatedAt": "2025-12-25 18:48:03",
       "notes": ""
     },
     {
@@ -304,7 +304,7 @@
     {
       "id": "0025",
       "title": "跳转到具体某一条需求后记录当前页信息，在退回到需求列表页后，仍回到原来位置，保持原来的查询条件，而不是完全初始化了",
-      "description": "bug:每次修改查询条件或者分页信息后，要记录缓存值，我现在修改了查询条件，然后添加需求，保存后回退，仍会回到修改查询条件前的状态\n重置也不行\n",
+      "description": "用Hook useEffect处理副作用：可以监听到更新，发生更新事件后的副作用函数就是重新存储一遍状态值到sessionStorage\n-------\nbug:每次修改查询条件或者分页信息后，要记录缓存值，我现在修改了查询条件，然后添加需求，保存后回退，仍会回到修改查询条件前的状态\n重置也不行\n",
       "category": "功能",
       "priority": "中",
       "status": "测试中",
@@ -318,7 +318,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 21:38:08",
-      "updatedAt": "2025-12-25 18:44:04",
+      "updatedAt": "2025-12-25 19:01:04",
       "notes": ""
     },
     {
@@ -437,40 +437,28 @@
     },
     {
       "id": "0032",
-      "title": "wqqe",
+      "title": "添加修改时间列，当前没有修改时间的需求项，就填写创建时间",
       "description": "",
       "category": "功能",
       "priority": "中",
       "status": "待评估",
       "impact": {},
-      "affectedProjects": [],
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
       "estimatedEffort": "",
       "dependencies": [],
-      "tags": [],
-      "createdAt": "2025-12-25 18:42:33",
-      "updatedAt": "2025-12-25 18:42:33",
-      "notes": ""
-    },
-    {
-      "id": "0033",
-      "title": "阿萨",
-      "description": "",
-      "category": "功能",
-      "priority": "中",
-      "status": "待评估",
-      "impact": {},
-      "affectedProjects": [],
-      "estimatedEffort": "",
-      "dependencies": [],
-      "tags": [],
-      "createdAt": "2025-12-25 18:44:41",
-      "updatedAt": "2025-12-25 18:44:41",
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-25 19:10:17",
+      "updatedAt": "2025-12-25 19:10:17",
       "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-25 18:45:58",
-    "totalCount": 24
+    "lastUpdated": "2025-12-25 19:10:17",
+    "totalCount": 23
   }
 }
