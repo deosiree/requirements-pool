@@ -218,17 +218,10 @@ function RequirementDetailPage() {
 
       if (isAddMode) {
         // 添加模式
-        const result = await requirementsAPI.create(payload)
+        await requirementsAPI.create(payload)
         message.success('需求添加成功！')
         setEditData(null)
-        
-        // 询问是否立即分析
-        const shouldAnalyze = window.confirm('是否立即分析该需求？')
-        if (shouldAnalyze) {
-          navigate(`/requirements/${result.data.id}`)
-        } else {
-          navigate('/requirements')
-        }
+        navigate('/requirements')
       } else {
         // 编辑模式
         await requirementsAPI.update(id, payload)
