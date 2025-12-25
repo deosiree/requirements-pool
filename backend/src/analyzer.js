@@ -6,12 +6,12 @@ class RequirementsAnalyzer {
   }
 
   // 分析需求对项目的影响
-  analyzeImpact(requirement) {
+  async analyzeImpact(requirement) {
     const impact = {
       technical: this.analyzeTechnicalImpact(requirement),
       business: this.analyzeBusinessImpact(requirement),
       risk: this.analyzeRisk(requirement),
-      dependencies: this.analyzeDependencies(requirement)
+      dependencies: await this.analyzeDependencies(requirement)
     };
 
     return impact;
@@ -151,8 +151,8 @@ class RequirementsAnalyzer {
   }
 
   // 分析依赖关系
-  analyzeDependencies(requirement) {
-    const allRequirements = this.manager.getAllRequirements();
+  async analyzeDependencies(requirement) {
+    const allRequirements = await this.manager.getAllRequirements();
     const dependencies = {
       blocks: [],
       blockedBy: [],
@@ -204,8 +204,8 @@ class RequirementsAnalyzer {
   }
 
   // 评估优先级建议
-  evaluatePriority(requirement) {
-    const impact = this.analyzeImpact(requirement);
+  async evaluatePriority(requirement) {
+    const impact = await this.analyzeImpact(requirement);
     let suggestedPriority = requirement.priority || '中';
     const reasons = [];
 
@@ -252,9 +252,9 @@ class RequirementsAnalyzer {
   }
 
   // 生成架构建议
-  generateArchitectureSuggestions(requirement) {
+  async generateArchitectureSuggestions(requirement) {
     const suggestions = [];
-    const impact = this.analyzeImpact(requirement);
+    const impact = await this.analyzeImpact(requirement);
 
     if (impact.technical.level === '高') {
       suggestions.push({
@@ -316,10 +316,10 @@ class RequirementsAnalyzer {
   }
 
   // 打印分析报告
-  printAnalysisReport(requirement) {
-    const impact = this.analyzeImpact(requirement);
-    const priorityEval = this.evaluatePriority(requirement);
-    const archSuggestions = this.generateArchitectureSuggestions(requirement);
+  async printAnalysisReport(requirement) {
+    const impact = await this.analyzeImpact(requirement);
+    const priorityEval = await this.evaluatePriority(requirement);
+    const archSuggestions = await this.generateArchitectureSuggestions(requirement);
 
     console.log('\n' + chalk.bold.cyan('='.repeat(60)));
     console.log(chalk.bold.cyan(`需求分析报告: ${requirement.title}`));

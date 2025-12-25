@@ -108,7 +108,7 @@ npm run build
 
 ### Q: 前端无法连接后端？
 
-A: 确保后端服务器正在运行（`npm run server`），检查端口 3000 是否被占用。
+A: 确保后端服务器正在运行（`cd backend && npm run server`），检查端口 3000 是否被占用。
 
 ### Q: 如何修改 API 地址？
 

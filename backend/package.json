@@ -1,0 +1,33 @@
+{
+  "name": "requirements-pool",
+  "version": "1.0.0",
+  "description": "需求缓冲池管理系统 - 帮助管理需求并分析对项目的影响和优先级",
+  "main": "src/cli.js",
+  "scripts": {
+    "start": "node src/cli.js",
+    "add": "node src/cli.js add",
+    "list": "node src/cli.js list",
+    "analyze": "node src/cli.js analyze",
+    "server": "node server.js",
+    "dev:server": "nodemon server.js"
+  },
+  "keywords": [
+    "requirements",
+    "management",
+    "architecture",
+    "productivity"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.10",
+    "express": "^5.2.1",
+    "fs-extra": "^11.2.0",
+    "inquirer": "^8.2.6"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

@@ -11,15 +11,17 @@
 
 ## 🚀 快速开始
 
-### 1. 安装 Web 服务器依赖
+### 1. 安装后端依赖
 
 ```bash
-npm install express cors
+cd backend
+npm install
 ```
 
 ### 2. 启动 Web 服务器
 
 ```bash
+cd backend
 npm run server
 ```
 
@@ -94,6 +96,7 @@ npm install express cors  # 如果还没安装
 npm install -g pm2
 
 # 启动应用
+cd backend
 pm2 start server.js --name requirements-pool
 
 # 设置开机自启
@@ -164,21 +167,22 @@ sudo certbot renew --dry-run
 
 ## 🔧 环境变量配置
 
-创建 `.env` 文件（可选）：
+创建 `backend/.env` 文件（可选）：
 
 ```bash
 PORT=3000
 NODE_ENV=production
-REQUIREMENTS_DIR=./requirements
+STORAGE_TYPE=file
 ```
 
 使用 `dotenv` 加载：
 
 ```bash
+cd backend
 npm install dotenv
 ```
 
-在 `server.js` 开头添加：
+在 `backend/server.js` 开头添加：
 ```javascript
 require('dotenv').config();
 ```
@@ -315,9 +319,10 @@ app.post('/api/requirements', authenticateToken, async (req, res) => {
 ```dockerfile
 FROM node:18-alpine
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
+COPY backend/package*.json ./backend/
+RUN cd backend && npm install
+COPY backend/ ./backend/
+WORKDIR /app/backend
 EXPOSE 3000
 CMD ["node", "server.js"]
 ```
@@ -332,13 +337,13 @@ docker run -d -p 3000:3000 --name requirements-pool requirements-pool
 ## 📝 常见问题
 
 ### Q: 端口被占用怎么办？
-A: 修改 `server.js` 中的 `PORT` 变量，或使用环境变量。
+A: 修改 `backend/server.js` 中的 `PORT` 变量，或使用环境变量。
 
 ### Q: 如何备份数据？
-A: 定期备份 `requirements/requirements.json` 文件。
+A: 定期备份 `backend/src/requirements/requirements.json` 文件。
 
 ### Q: 如何迁移到新服务器？
-A: 复制整个项目目录和 `requirements.json` 文件即可。
+A: 复制整个项目目录和 `backend/src/requirements/requirements.json` 文件即可。
 
 ### Q: 支持多用户吗？
 A: 当前版本是单用户，可以添加用户认证和权限管理功能。

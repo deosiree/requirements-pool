@@ -185,7 +185,7 @@ class RequirementsCLI {
   }
 
   async listRequirements() {
-    const requirements = this.manager.getAllRequirements();
+    const requirements = await this.manager.getAllRequirements();
     
     if (requirements.length === 0) {
       console.log(chalk.yellow('\n📭 暂无需求\n'));
@@ -217,7 +217,7 @@ class RequirementsCLI {
   }
 
   async selectAndAnalyze() {
-    const requirements = this.manager.getAllRequirements();
+    const requirements = await this.manager.getAllRequirements();
     
     if (requirements.length === 0) {
       console.log(chalk.yellow('\n📭 暂无需求\n'));
@@ -242,7 +242,7 @@ class RequirementsCLI {
   }
 
   async analyzeRequirement(id) {
-    const requirement = this.manager.getRequirementById(id);
+    const requirement = await this.manager.getRequirementById(id);
     
     if (!requirement) {
       console.log(chalk.red(`\n❌ 需求 ID ${id} 不存在\n`));
@@ -250,7 +250,7 @@ class RequirementsCLI {
     }
 
     // 执行分析
-    const analysisResult = this.analyzer.printAnalysisReport(requirement);
+    const analysisResult = await this.analyzer.printAnalysisReport(requirement);
 
     // 询问是否更新优先级
     if (analysisResult.priorityEval.shouldChange) {
@@ -264,7 +264,7 @@ class RequirementsCLI {
       ]);
 
       if (shouldUpdate) {
-        this.manager.updateRequirement(id, {
+        await this.manager.updateRequirement(id, {
           priority: analysisResult.priorityEval.suggestedPriority,
           impact: analysisResult.impact
         });
@@ -293,13 +293,13 @@ class RequirementsCLI {
         }
       ]);
 
-      this.manager.updateRequirement(id, { status: newStatus });
+      await this.manager.updateRequirement(id, { status: newStatus });
       console.log(chalk.green(`\n✅ 状态已更新为: ${newStatus}\n`));
     }
   }
 
   async selectAndUpdate() {
-    const requirements = this.manager.getAllRequirements();
+    const requirements = await this.manager.getAllRequirements();
     
     if (requirements.length === 0) {
       console.log(chalk.yellow('\n📭 暂无需求\n'));
@@ -324,7 +324,7 @@ class RequirementsCLI {
   }
 
   async updateRequirement(id) {
-    const requirement = this.manager.getRequirementById(id);
+    const requirement = await this.manager.getRequirementById(id);
     
     if (!requirement) {
       console.log(chalk.red(`\n❌ 需求 ID ${id} 不存在\n`));
@@ -394,12 +394,12 @@ class RequirementsCLI {
       updateValue = value;
     }
 
-    this.manager.updateRequirement(id, { [field]: updateValue });
+    await this.manager.updateRequirement(id, { [field]: updateValue });
     console.log(chalk.green(`\n✅ ${field === 'title' ? '标题' : field === 'description' ? '描述' : field}已更新\n`));
   }
 
   async selectAndDelete() {
-    const requirements = this.manager.getAllRequirements();
+    const requirements = await this.manager.getAllRequirements();
     
     if (requirements.length === 0) {
       console.log(chalk.yellow('\n📭 暂无需求\n'));
@@ -420,7 +420,7 @@ class RequirementsCLI {
       }
     ]);
 
-    const requirement = this.manager.getRequirementById(selectedId);
+    const requirement = await this.manager.getRequirementById(selectedId);
     const { confirm } = await inquirer.prompt([
       {
         type: 'confirm',
@@ -431,7 +431,7 @@ class RequirementsCLI {
     ]);
 
     if (confirm) {
-      this.manager.deleteRequirement(selectedId);
+      await this.manager.deleteRequirement(selectedId);
       console.log(chalk.green('\n✅ 需求已删除\n'));
     }
   }

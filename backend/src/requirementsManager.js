@@ -1,31 +1,19 @@
-const fs = require('fs-extra');
-const path = require('path');
 const dayjs = require('dayjs');
+const crypto = require('crypto');
+const StorageFactory = require('./storage/StorageFactory');
 
 class RequirementsManager {
-  constructor(requirementsDir = './requirements') {
-    this.requirementsDir = requirementsDir;
-    this.requirementsFile = path.join(requirementsDir, 'requirements.json');
-    this.ensureDirectory();
-  }
-
-  ensureDirectory() {
-    fs.ensureDirSync(this.requirementsDir);
-    if (!fs.existsSync(this.requirementsFile)) {
-      fs.writeJsonSync(this.requirementsFile, {
-        requirements: [],
-        metadata: {
-          createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-          lastUpdated: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-          totalCount: 0
-        }
-      }, { spaces: 2 });
-    }
+  constructor() {
+    this.storage = StorageFactory.create();
+    // 初始化存储（确保文件/表存在）
+    this.storage.initialize().catch(err => {
+      console.error('存储初始化失败:', err);
+    });
   }
 
   // 添加新需求
   async addRequirement(requirement) {
-    const data = this.loadRequirements();
+    const data = await this.storage.loadAll();
     
     const newRequirement = {
       id: this.generateId(),
@@ -48,13 +36,13 @@ class RequirementsManager {
     data.metadata.totalCount = data.requirements.length;
     data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
-    this.saveRequirements(data);
+    await this.storage.saveAll(data);
     return newRequirement;
   }
 
   // 更新需求
-  updateRequirement(id, updates) {
-    const data = this.loadRequirements();
+  async updateRequirement(id, updates) {
+    const data = await this.storage.loadAll();
     const index = data.requirements.findIndex(req => req.id === id);
     
     if (index === -1) {
@@ -68,61 +56,54 @@ class RequirementsManager {
     };
 
     data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    this.saveRequirements(data);
+    await this.storage.saveAll(data);
     return data.requirements[index];
   }
 
   // 获取所有需求
-  getAllRequirements() {
-    const data = this.loadRequirements();
+  async getAllRequirements() {
+    const data = await this.storage.loadAll();
     return data.requirements;
   }
 
   // 根据ID获取需求
-  getRequirementById(id) {
-    const data = this.loadRequirements();
+  async getRequirementById(id) {
+    const data = await this.storage.loadAll();
     return data.requirements.find(req => req.id === id);
   }
 
   // 根据状态筛选需求
-  getRequirementsByStatus(status) {
-    const data = this.loadRequirements();
+  async getRequirementsByStatus(status) {
+    const data = await this.storage.loadAll();
     return data.requirements.filter(req => req.status === status);
   }
 
   // 根据优先级筛选需求
-  getRequirementsByPriority(priority) {
-    const data = this.loadRequirements();
+  async getRequirementsByPriority(priority) {
+    const data = await this.storage.loadAll();
     return data.requirements.filter(req => req.priority === priority);
   }
 
-  // 加载需求数据
-  loadRequirements() {
-    try {
-      return fs.readJsonSync(this.requirementsFile);
-    } catch (error) {
-      console.error('加载需求数据失败:', error);
-      return { requirements: [], metadata: {} };
-    }
-  }
-
-  // 保存需求数据
-  saveRequirements(data) {
-    fs.writeJsonSync(this.requirementsFile, data, { spaces: 2 });
-  }
-
-  // 生成唯一ID
+  // 生成唯一ID：时间戳-UUID
   generateId() {
-    const data = this.loadRequirements();
-    const maxId = data.requirements.length > 0
-      ? Math.max(...data.requirements.map(req => parseInt(req.id) || 0))
-      : 0;
-    return String(maxId + 1).padStart(4, '0');
+    // 生成时间戳（毫秒）
+    const timestamp = Date.now();
+    // 生成UUID（兼容不同Node.js版本）
+    let uuid;
+    if (crypto.randomUUID) {
+      // Node.js 15.6.0+ 使用 randomUUID
+      uuid = crypto.randomUUID().replace(/-/g, '').substring(0, 16);
+    } else {
+      // 降级方案：使用 randomBytes 生成16字节，转为32位十六进制字符串
+      uuid = crypto.randomBytes(8).toString('hex');
+    }
+    // 格式：时间戳-16位UUID
+    return `${timestamp}-${uuid}`;
   }
 
   // 删除需求
-  deleteRequirement(id) {
-    const data = this.loadRequirements();
+  async deleteRequirement(id) {
+    const data = await this.storage.loadAll();
     const index = data.requirements.findIndex(req => req.id === id);
     
     if (index === -1) {
@@ -132,10 +113,9 @@ class RequirementsManager {
     data.requirements.splice(index, 1);
     data.metadata.totalCount = data.requirements.length;
     data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    this.saveRequirements(data);
+    await this.storage.saveAll(data);
     return true;
   }
 }
 
 module.exports = RequirementsManager;
-

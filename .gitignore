@@ -4,10 +4,25 @@ node_modules/
 .vscode/
 .idea/
 
+# 后端
+backend/node_modules/
+backend/logs/
+backend/.env
+backend/src/requirements/requirements.json  # 数据文件，建议忽略或使用 .env.example
+
 # 构建输出目录
 dist-electron/
 frontend/dist/
 frontend/node_modules/
+
+# 日志文件
+logs/
+backend/logs/
+
+# 环境变量
+.env
+.env.local
+.env.*.local
 
 # 临时文件
 *.tmp

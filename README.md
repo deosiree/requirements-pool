@@ -226,11 +226,21 @@ npm run dev
 
 ```
 requirements-pool/
-├── src/                        # 后端核心代码
-│   ├── cli.js                  # CLI交互工具
-│   ├── requirementsManager.js  # 需求管理器
-│   └── analyzer.js             # 需求分析器
-├── frontend/                   # 前端项目
+├── backend/                    # 后端项目（独立）
+│   ├── src/
+│   │   ├── config.js          # 配置文件
+│   │   ├── storage/           # 存储层抽象
+│   │   ├── middleware/        # 中间件
+│   │   ├── requirementsManager.js
+│   │   ├── analyzer.js
+│   │   ├── cli.js
+│   │   ├── requirements/      # 数据目录
+│   │   │   └── requirements.json
+│   │   └── test/              # 测试脚本
+│   ├── server.js              # Web API 服务器
+│   ├── package.json
+│   └── README.md
+├── frontend/                   # 前端项目（独立）
 │   ├── src/
 │   │   ├── components/        # 公共组件
 │   │   ├── pages/             # 页面组件
@@ -238,16 +248,15 @@ requirements-pool/
 │   │   └── styles/            # 样式文件
 │   ├── package.json
 │   └── vite.config.js
-├── requirements/               # 需求数据存储
-│   └── requirements.json
-├── server.js                   # Web API 服务器
-├── package.json
+├── test/                       # 前后端联动测试
+│   └── test-integration.js
+├── package.json                # 统一启动脚本
 └── README.md
 ```
 
 ## 💾 数据存储
 
-需求数据存储在 `requirements/requirements.json` 文件中，采用JSON格式，包含：
+需求数据存储在 `backend/src/requirements/requirements.json` 文件中，采用JSON格式，包含：
 
 - **requirements**: 需求列表
 - **metadata**: 元数据（创建时间、更新时间、总数等）
