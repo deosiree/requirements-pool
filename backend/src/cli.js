@@ -139,9 +139,11 @@ class RequirementsCLI {
         }
       },
       {
-        type: 'input',
-        name: 'estimatedEffort',
-        message: '预估工作量 (如: 2周, 1个月):',
+        type: 'list',
+        name: 'difficulty',
+        message: '难易程度:',
+        choices: ['高', '中', '低'],
+        default: '中'
       },
       {
         type: 'input',

@@ -6,7 +6,20 @@ import { requirementsAPI } from '../services/api'
 import dayjs from 'dayjs'
 
 const { Search } = Input
-const { Option } = Select
+
+// 优先级选项
+const priorityOptions = [
+  { label: '高', value: '高' },
+  { label: '中', value: '中' },
+  { label: '低', value: '低' },
+]
+
+// 难易程度选项
+const difficultyOptions = [
+  { label: '高', value: '高' },
+  { label: '中', value: '中' },
+  { label: '低', value: '低' },
+]
 
 // localStorage key
 const COLUMN_PREFERENCES_KEY = 'requirements_table_column_preferences'
@@ -46,6 +59,7 @@ const ALL_COLUMNS_CONFIG = [
   { key: 'title', title: '标题', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'category', title: '分类', searchable: true, searchType: 'select', defaultVisible: true },
   { key: 'priority', title: '优先级', searchable: true, searchType: 'select', defaultVisible: true },
+  { key: 'difficulty', title: '难易程度', searchable: true, searchType: 'select', defaultVisible: true },
   { key: 'status', title: '状态', searchable: true, searchType: 'select', defaultVisible: true },
   { key: 'affectedProjects', title: '影响项目', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'tags', title: '标签', searchable: true, searchType: 'select', defaultVisible: true },
@@ -105,6 +119,7 @@ function RequirementsPage() {
       title: '',
       category: 'all',
       priority: 'all',
+      difficulty: 'all',
       status: 'all',
       affectedProjects: '',
       tags: [],
@@ -256,6 +271,10 @@ function RequirementsPage() {
     if (searchFilters.priority !== 'all' && req.priority !== searchFilters.priority) {
       return false
     }
+    // 难易程度查询
+    if (searchFilters.difficulty !== 'all' && req.difficulty !== searchFilters.difficulty) {
+      return false
+    }
     // 状态查询
     if (searchFilters.status !== 'all' && req.status !== searchFilters.status) {
       return false
@@ -301,6 +320,14 @@ function RequirementsPage() {
         const priorityOrder = { '高': 3, '中': 2, '低': 1 }
         aVal = priorityOrder[aVal] || 0
         bVal = priorityOrder[bVal] || 0
+        return order === 'ascend' ? aVal - bVal : bVal - aVal
+      }
+
+      // 处理难易程度（自定义顺序）
+      if (columnKey === 'difficulty') {
+        const difficultyOrder = { '高': 3, '中': 2, '低': 1 }
+        aVal = difficultyOrder[aVal] || 0
+        bVal = difficultyOrder[bVal] || 0
         return order === 'ascend' ? aVal - bVal : bVal - aVal
       }
 
@@ -521,12 +548,8 @@ function RequirementsPage() {
               onChange={(value) => setSearchFilters({ ...searchFilters, priority: value })}
               style={{ width: '100%', marginTop: 4 }}
               allowClear
-            >
-              <Option value="all">全部优先级</Option>
-              <Option value="高">高</Option>
-              <Option value="中">中</Option>
-              <Option value="低">低</Option>
-            </Select>
+              options={[{ label: '全部优先级', value: 'all' }, ...priorityOptions]}
+            />
           )}
         </div>
       ),
@@ -547,16 +570,58 @@ function RequirementsPage() {
                   handleCellCancel()
                 }
               }}
-            >
-              <Option value="高">高</Option>
-              <Option value="中">中</Option>
-              <Option value="低">低</Option>
-            </Select>
+              options={priorityOptions}
+            />
           )
         }
         return (
           <div onDoubleClick={() => handleCellDoubleClick(record.id, 'priority')}>
             <Tag color={getPriorityColor(priority)}>{priority}</Tag>
+          </div>
+        )
+      },
+    },
+    {
+      title: (
+        <div>
+          {createSortableTitle('difficulty', '难易程度')}
+          {columnPreferences.difficulty?.visible !== false && (
+            <Select
+              size="small"
+              placeholder="筛选难易程度"
+              value={searchFilters.difficulty}
+              onChange={(value) => setSearchFilters({ ...searchFilters, difficulty: value })}
+              style={{ width: '100%', marginTop: 4 }}
+              allowClear
+              options={[{ label: '全部难易程度', value: 'all' }, ...difficultyOptions]}
+            />
+          )}
+        </div>
+      ),
+      dataIndex: 'difficulty',
+      key: 'difficulty',
+      width: 150,
+      render: (difficulty, record) => {
+        const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'difficulty'
+        if (isEditing) {
+          return (
+            <Select
+              value={editingValue}
+              onChange={(value) => handleCellSave(record.id, 'difficulty', value)}
+              style={{ width: '100%' }}
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  handleCellCancel()
+                }
+              }}
+              options={difficultyOptions}
+            />
+          )
+        }
+        return (
+          <div onDoubleClick={() => handleCellDoubleClick(record.id, 'difficulty')}>
+            <Tag color={getPriorityColor(difficulty)}>{difficulty || '-'}</Tag>
           </div>
         )
       },
@@ -794,6 +859,7 @@ function RequirementsPage() {
       title: '',
       category: 'all',
       priority: 'all',
+      difficulty: 'all',
       status: 'all',
       affectedProjects: '',
       tags: [],

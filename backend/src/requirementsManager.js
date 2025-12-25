@@ -24,7 +24,7 @@ class RequirementsManager {
       status: '待评估',
       impact: requirement.impact || {},
       affectedProjects: requirement.affectedProjects || [],
-      estimatedEffort: requirement.estimatedEffort || '',
+      difficulty: requirement.difficulty || '中',
       dependencies: requirement.dependencies || [],
       tags: requirement.tags || [],
       createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),

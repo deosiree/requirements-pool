@@ -24,7 +24,19 @@ import { requirementsAPI } from '../services/api'
 import AnalysisView from '../components/AnalysisView'
 import dayjs from 'dayjs'
 
-const { Option } = Select
+// 优先级选项
+const priorityOptions = [
+  { label: '高', value: '高' },
+  { label: '中', value: '中' },
+  { label: '低', value: '低' },
+]
+
+// 难易程度选项
+const difficultyOptions = [
+  { label: '高', value: '高' },
+  { label: '中', value: '中' },
+  { label: '低', value: '低' },
+]
 
 function RequirementDetailPage() {
   const { id } = useParams()
@@ -67,6 +79,7 @@ function RequirementDetailPage() {
       const defaultData = {
         category: ['功能'], // tags 模式需要数组
         priority: '中',
+        difficulty: '中',
         status: '待评估',
         tags: [],
         affectedProjects: []
@@ -311,6 +324,11 @@ function RequirementDetailPage() {
     return colors[status] || 'default'
   }
 
+  const getDifficultyColor = (difficulty) => {
+    const colors = { '高': 'red', '中': 'orange', '低': 'green' }
+    return colors[difficulty] || 'default'
+  }
+
   if (loading && !isAddMode) {
     return <Spin size="large" style={{ display: 'block', textAlign: 'center', padding: '50px' }} />
   }
@@ -439,11 +457,7 @@ function RequirementDetailPage() {
                   </Form.Item>
 
                   <Form.Item name="priority" label={isAddMode ? '初始优先级' : '优先级'} rules={[{ required: true }]}>
-                    <Select>
-                      <Option value="高">高</Option>
-                      <Option value="中">中</Option>
-                      <Option value="低">低</Option>
-                    </Select>
+                    <Select options={priorityOptions} />
                   </Form.Item>
 
                   {!isAddMode && (
@@ -469,8 +483,8 @@ function RequirementDetailPage() {
                     />
                   </Form.Item>
 
-                  <Form.Item name="estimatedEffort" label="预估工作量">
-                    <Input placeholder="如: 2周, 1个月" />
+                  <Form.Item name="difficulty" label="难易程度">
+                    <Select options={difficultyOptions} />
                   </Form.Item>
 
                   <Form.Item name="tags" label="标签">
@@ -527,8 +541,10 @@ function RequirementDetailPage() {
                           ))
                         ) : '-'}
                       </Descriptions.Item>
-                      <Descriptions.Item label="预估工作量">
-                        {requirement.estimatedEffort || '-'}
+                      <Descriptions.Item label="难易程度">
+                        <Tag color={getDifficultyColor(requirement.difficulty)}>
+                          {requirement.difficulty || '-'}
+                        </Tag>
                       </Descriptions.Item>
                       <Descriptions.Item label="标签">
                         {requirement.tags && requirement.tags.length > 0 ? (
