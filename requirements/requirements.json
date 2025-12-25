@@ -267,7 +267,7 @@
       "description": "添加需求时，既有<-取消，也有取消，是不是功能重复了",
       "category": "功能",
       "priority": "中",
-      "status": "测试中",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -278,7 +278,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 17:17:21",
-      "updatedAt": "2025-12-24 22:12:52",
+      "updatedAt": "2025-12-25 20:46:54",
       "notes": ""
     },
     {
@@ -307,7 +307,7 @@
       "description": "用Hook useEffect处理副作用：可以监听到更新，发生更新事件后的副作用函数就是重新存储一遍状态值到sessionStorage\n-------\nbug:每次修改查询条件或者分页信息后，要记录缓存值，我现在修改了查询条件，然后添加需求，保存后回退，仍会回到修改查询条件前的状态\n重置也不行\n",
       "category": "功能",
       "priority": "中",
-      "status": "测试中",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -318,7 +318,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 21:38:08",
-      "updatedAt": "2025-12-25 19:01:04",
+      "updatedAt": "2025-12-25 20:47:01",
       "notes": ""
     },
     {
@@ -458,7 +458,7 @@
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-25 19:10:17",
+    "lastUpdated": "2025-12-25 20:47:01",
     "totalCount": 23
   }
 }
