@@ -3,10 +3,10 @@
     {
       "id": "0001",
       "title": "git仓推送的读取功能",
-      "description": "1.已验证截图会读取并生成\n2.验证git仓推送的读取功能，未生效，比如我的日报生成工具的推送，他就没读到，待验证",
+      "description": "未收到trans仓的提交\n--------------------------\n1.已验证截图会读取并生成\n2.验证git仓推送的读取功能，未生效，比如我的日报生成工具的推送，他就没读到，待验证",
       "category": "功能",
       "priority": "高",
-      "status": "测试中",
+      "status": "开发中",
       "impact": {},
       "affectedProjects": [
         "日报生成系统"
@@ -17,7 +17,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-21 23:43:13",
-      "updatedAt": "2025-12-24 21:36:10",
+      "updatedAt": "2025-12-25 12:56:45",
       "notes": "xxx"
     },
     {
@@ -127,7 +127,7 @@
       "description": "冻结保护按钮在首行，不随滚动条下浮",
       "category": "功能",
       "priority": "中",
-      "status": "测试中",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -138,7 +138,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-23 15:01:15",
-      "updatedAt": "2025-12-24 22:09:29",
+      "updatedAt": "2025-12-24 22:58:51",
       "notes": ""
     },
     {
@@ -396,11 +396,32 @@
       "createdAt": "2025-12-24 22:14:24",
       "updatedAt": "2025-12-24 22:14:24",
       "notes": ""
+    },
+    {
+      "id": "0028",
+      "title": "i18n测试",
+      "description": "1. ts/dic文件名带中文，保存是否正常\n2. 102文件同步弹窗\nfile_manager关掉即可",
+      "category": "功能",
+      "priority": "中",
+      "status": "测试中",
+      "impact": {},
+      "affectedProjects": [
+        "iasp"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "i18n",
+        "iasp"
+      ],
+      "createdAt": "2025-12-25 12:57:57",
+      "updatedAt": "2025-12-25 12:58:19",
+      "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-24 22:14:24",
-    "totalCount": 20
+    "lastUpdated": "2025-12-25 12:58:19",
+    "totalCount": 21
   }
 }
