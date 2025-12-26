@@ -376,7 +376,7 @@
       "description": "1. ts/dic文件名带中文，保存是否正常\n2. 102文件同步弹窗\nfile_manager关掉即可",
       "category": "功能",
       "priority": "中",
-      "status": "测试中",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "iasp"
@@ -388,7 +388,7 @@
         "iasp"
       ],
       "createdAt": "2025-12-25 12:57:57",
-      "updatedAt": "2025-12-25 12:58:19",
+      "updatedAt": "2025-12-26 09:18:29",
       "notes": ""
     },
     {
@@ -434,7 +434,7 @@
       "description": "",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "测试中",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -445,7 +445,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-25 19:10:17",
-      "updatedAt": "2025-12-26 00:10:16",
+      "updatedAt": "2025-12-26 09:26:55",
       "notes": "",
       "difficulty": "低"
     },
@@ -490,11 +490,51 @@
       "updatedAt": "2025-12-26 00:09:58",
       "notes": "",
       "difficulty": "低"
+    },
+    {
+      "id": "1766711849975-f559e2391ad44486",
+      "title": "影响项目的searchType也应该是search，而不是text，我可能记不住要search的项目是什么",
+      "description": "",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "difficulty": "低",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-26 09:17:29",
+      "updatedAt": "2025-12-26 09:26:23",
+      "notes": ""
+    },
+    {
+      "id": "1766712616872-ccb41edab4424c70",
+      "title": "研究前端测试：可以控制浏览器的chrome dev-tool mcp以及自动化测试mcp",
+      "description": "可以以updateAt为例进行测试，因为前后端测试文件都有，逻辑上也清晰，功能比较简单",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "difficulty": "中",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-26 09:30:16",
+      "updatedAt": "2025-12-26 09:31:13",
+      "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-26 00:11:56",
-    "totalCount": 24
+    "lastUpdated": "2025-12-26 09:31:13",
+    "totalCount": 26
   }
 }

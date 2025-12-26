@@ -58,11 +58,12 @@ const ALL_COLUMNS_CONFIG = [
   { key: 'id', title: 'ID', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'title', title: '标题', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'category', title: '分类', searchable: true, searchType: 'select', defaultVisible: true },
-  { key: 'priority', title: '优先级', searchable: true, searchType: 'select', defaultVisible: true },
   { key: 'difficulty', title: '难易程度', searchable: true, searchType: 'select', defaultVisible: true },
+  { key: 'priority', title: '优先级', searchable: true, searchType: 'select', defaultVisible: true },
   { key: 'status', title: '状态', searchable: true, searchType: 'select', defaultVisible: true },
   { key: 'affectedProjects', title: '影响项目', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'tags', title: '标签', searchable: true, searchType: 'select', defaultVisible: true },
+  { key: 'updatedAt', title: '修改时间', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'createdAt', title: '创建时间', searchable: true, searchType: 'text', defaultVisible: true },
   { key: 'action', title: '操作', searchable: false, searchType: null, defaultVisible: true, fixed: true },
 ]
@@ -118,11 +119,12 @@ function RequirementsPage() {
       id: '',
       title: '',
       category: 'all',
-      priority: 'all',
       difficulty: 'all',
+      priority: 'all',
       status: 'all',
       affectedProjects: '',
       tags: [],
+      updatedAt: '',
       createdAt: '',
     }
   })
@@ -131,7 +133,33 @@ function RequirementsPage() {
     setLoading(true)
     try {
       const { data } = await requirementsAPI.getAll()
-      setRequirements(data || [])
+      const now = dayjs().format('YYYY-MM-DD HH:mm:ss')
+      
+      // 检查并更新缺失的 updatedAt
+      const requirementsToUpdate = (data || []).filter(req => {
+        // 检查 updatedAt 是否存在且有效
+        return !req.updatedAt || req.updatedAt === '' || !dayjs(req.updatedAt).isValid()
+      })
+      
+      if (requirementsToUpdate.length > 0) {
+        // 批量更新缺失的 updatedAt
+        const updatePromises = requirementsToUpdate.map(req => 
+          requirementsAPI.update(req.id, { updatedAt: now })
+        )
+        
+        try {
+          await Promise.all(updatePromises)
+          // 重新加载数据以确保显示最新状态
+          const { data: updatedData } = await requirementsAPI.getAll()
+          setRequirements(updatedData || [])
+        } catch (updateError) {
+          console.error('更新缺失的 updatedAt 失败:', updateError)
+          // 即使更新失败，也显示原始数据
+          setRequirements(data || [])
+        }
+      } else {
+        setRequirements(data || [])
+      }
     } catch (error) {
       message.error('加载需求列表失败')
     } finally {
@@ -171,8 +199,8 @@ function RequirementsPage() {
 
   // 双击编辑处理函数
   const handleCellDoubleClick = useCallback((rowId, columnKey) => {
-    // 不可编辑的列：ID、序号、操作列、创建时间
-    if (['id', 'index', 'action', 'createdAt'].includes(columnKey)) {
+    // 不可编辑的列：ID、序号、操作列、创建时间、修改时间
+    if (['id', 'index', 'action', 'createdAt', 'updatedAt'].includes(columnKey)) {
       return
     }
     const requirement = requirements.find(req => req.id === rowId)
@@ -193,10 +221,20 @@ function RequirementsPage() {
     try {
       await requirementsAPI.update(rowId, { [columnKey]: value })
       message.success('保存成功')
-      // 更新本地状态
-      setRequirements(prev => prev.map(req => 
-        req.id === rowId ? { ...req, [columnKey]: value } : req
-      ))
+      // 获取更新后的需求数据（包含后端自动更新的 updatedAt）
+      try {
+        const { data: updatedReq } = await requirementsAPI.getById(rowId)
+        // 更新本地状态，包括 updatedAt
+        setRequirements(prev => prev.map(req => 
+          req.id === rowId ? updatedReq : req
+        ))
+      } catch (getError) {
+        // 如果获取失败，只更新编辑的字段（updatedAt 会在下次加载时更新）
+        console.warn('获取更新后的需求失败，仅更新编辑字段:', getError)
+        setRequirements(prev => prev.map(req => 
+          req.id === rowId ? { ...req, [columnKey]: value } : req
+        ))
+      }
       setEditingCell(null)
       setEditingValue(null)
     } catch (error) {
@@ -218,16 +256,42 @@ function RequirementsPage() {
     }
     
     setSortConfig(prev => {
-      if (!prev || prev.columnKey !== columnKey) {
-        // 新列，设置为升序
-        return { columnKey, order: 'ascend' }
-      } else if (prev.order === 'ascend') {
-        // 升序 -> 降序
-        return { columnKey, order: 'descend' }
-      } else {
-        // 降序 -> 取消排序
-        return null
+      const isSameColumn = prev && prev.columnKey === columnKey
+      const currentOrder = isSameColumn ? prev.order : null
+      
+      switch (columnKey) {
+        case 'createdAt':
+        case 'updatedAt': {
+          // 时间列排序逻辑：降序（最新） -> 升序（最早） -> 取消排序
+          if (!currentOrder) {
+            // 首次点击或切换列：默认降序（最新时间）
+            return { columnKey, order: 'descend' }
+          } else if (currentOrder === 'descend') {
+            // 降序 -> 升序（最早时间）
+            return { columnKey, order: 'ascend' }
+          } else if (currentOrder === 'ascend') {
+            // 升序 -> 取消排序
+            return null
+          }
+          break
+        }
+        default: {
+          // 其他列的排序逻辑：升序 -> 降序 -> 取消排序
+          if (!currentOrder) {
+            // 首次点击或切换列：默认升序
+            return { columnKey, order: 'ascend' }
+          } else if (currentOrder === 'ascend') {
+            // 升序 -> 降序
+            return { columnKey, order: 'descend' }
+          } else if (currentOrder === 'descend') {
+            // 降序 -> 取消排序
+            return null
+          }
+          break
+        }
       }
+      // 默认返回 null（防御性编程）
+      return null
     })
   }, [])
 
@@ -294,6 +358,12 @@ function RequirementsPage() {
         !dayjs(req.createdAt).format('YYYY-MM-DD HH:mm').includes(searchFilters.createdAt)) {
       return false
     }
+    // 修改时间查询
+    if (searchFilters.updatedAt && 
+        req.updatedAt && 
+        !dayjs(req.updatedAt).format('YYYY-MM-DD HH:mm').includes(searchFilters.updatedAt)) {
+      return false
+    }
     return true
   })
 
@@ -315,26 +385,21 @@ function RequirementsPage() {
         return order === 'ascend' ? aVal - bVal : bVal - aVal
       }
 
-      // 处理优先级（自定义顺序）
-      if (columnKey === 'priority') {
-        const priorityOrder = { '高': 3, '中': 2, '低': 1 }
-        aVal = priorityOrder[aVal] || 0
-        bVal = priorityOrder[bVal] || 0
-        return order === 'ascend' ? aVal - bVal : bVal - aVal
-      }
-
-      // 处理难易程度（自定义顺序）
-      if (columnKey === 'difficulty') {
-        const difficultyOrder = { '高': 3, '中': 2, '低': 1 }
-        aVal = difficultyOrder[aVal] || 0
-        bVal = difficultyOrder[bVal] || 0
+      // 处理优先级和难易程度（使用相同的排序映射）
+      if (columnKey === 'priority' || columnKey === 'difficulty') {
+        const orderMap = { '高': 3, '中': 2, '低': 1 }
+        aVal = orderMap[aVal] || 0
+        bVal = orderMap[bVal] || 0
         return order === 'ascend' ? aVal - bVal : bVal - aVal
       }
 
       // 处理日期
-      if (columnKey === 'createdAt') {
-        aVal = dayjs(aVal).valueOf()
-        bVal = dayjs(bVal).valueOf()
+      if (columnKey === 'createdAt' || columnKey === 'updatedAt') {
+        // 处理 null/undefined（理论上 updatedAt 不应该为空，但需要防御性编程）
+        if (aVal == null) aVal = 0
+        if (bVal == null) bVal = 0
+        aVal = dayjs(aVal).valueOf() || 0
+        bVal = dayjs(bVal).valueOf() || 0
         return order === 'ascend' ? aVal - bVal : bVal - aVal
       }
 
@@ -787,6 +852,27 @@ function RequirementsPage() {
     {
       title: (
         <div>
+          {createSortableTitle('updatedAt', '修改时间')}
+          {columnPreferences.updatedAt?.visible !== false && (
+            <Input
+              size="small"
+              placeholder="搜索时间"
+              value={searchFilters.updatedAt}
+              onChange={(e) => setSearchFilters({ ...searchFilters, updatedAt: e.target.value })}
+              style={{ marginTop: 4 }}
+              allowClear
+            />
+          )}
+        </div>
+      ),
+      dataIndex: 'updatedAt',
+      key: 'updatedAt',
+      width: 200,
+      render: (time) => time ? dayjs(time).format('YYYY-MM-DD HH:mm') : '-',
+    },
+    {
+      title: (
+        <div>
           {createSortableTitle('createdAt', '创建时间')}
           {columnPreferences.createdAt?.visible !== false && (
             <Input
@@ -858,11 +944,12 @@ function RequirementsPage() {
       id: '',
       title: '',
       category: 'all',
-      priority: 'all',
       difficulty: 'all',
+      priority: 'all',
       status: 'all',
       affectedProjects: '',
       tags: [],
+      updatedAt: '',
       createdAt: '',
     })
   }
