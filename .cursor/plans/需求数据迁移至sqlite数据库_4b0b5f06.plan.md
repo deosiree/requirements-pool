@@ -961,7 +961,7 @@ assert(reqs.length > 0);
 
 1. **备份原数据**
    ```bash
-         cp backend/src/requirements/requirements.json backend/src/requirements/requirements.json.backup
+            cp backend/src/requirements/requirements.json backend/src/requirements/requirements.json.backup
    ```
 
 
@@ -1123,8 +1123,8 @@ execSync('npx playwright test', { stdio: 'inherit' });
 
 1. **安装 Playwright**
    ```bash
-         npm install --save-dev @playwright/test
-         npx playwright install chromium
+            npm install --save-dev @playwright/test
+            npx playwright install chromium
    ```
 
 
@@ -1137,16 +1137,16 @@ execSync('npx playwright test', { stdio: 'inherit' });
 
 3. **配置 Playwright**
    ```javascript
-         // playwright.config.js
-         module.exports = {
-           testDir: './test/e2e',
-           use: {
-             baseURL: 'http://localhost:5173',
-             headless: false, // 可以看到浏览器操作
-             screenshot: 'only-on-failure',
-             video: 'retain-on-failure'
-           }
-         };
+            // playwright.config.js
+            module.exports = {
+              testDir: './test/e2e',
+              use: {
+                baseURL: 'http://localhost:5173',
+                headless: false, // 可以看到浏览器操作
+                screenshot: 'only-on-failure',
+                video: 'retain-on-failure'
+              }
+            };
    ```
 
 
@@ -1154,7 +1154,7 @@ execSync('npx playwright test', { stdio: 'inherit' });
 
 4. **我可以通过终端命令执行测试**
    ```bash
-         npx playwright test
+            npx playwright test
    ```
 
 
@@ -1869,13 +1869,13 @@ async acquireWriteLock(fileId) {
 
 1. **Promise 链的构建**
    ```javascript
-         // 第一次调用
-         const lock1 = acquireWriteLock('file1');  // 返回 Promise A
-         await lock1;  // 等待 Promise A 完成
-         
-         // 第二次调用（在第一次完成前）
-         const lock2 = acquireWriteLock('file1');  // 返回 Promise B，它等待 Promise A
-         await lock2;  // 等待 Promise B 完成（即等待 Promise A 完成）
+            // 第一次调用
+            const lock1 = acquireWriteLock('file1');  // 返回 Promise A
+            await lock1;  // 等待 Promise A 完成
+            
+            // 第二次调用（在第一次完成前）
+            const lock2 = acquireWriteLock('file1');  // 返回 Promise B，它等待 Promise A
+            await lock2;  // 等待 Promise B 完成（即等待 Promise A 完成）
    ```
 
 
@@ -1883,16 +1883,16 @@ async acquireWriteLock(fileId) {
 
 2. **自动释放机制**
    ```javascript
-         async writeDescription(id, content) {
-           await this.acquireWriteLock(id);  // 等待前一个写操作完成
-           
-           try {
-             // 执行写操作...
-           } finally {
-             // 不需要手动释放锁！
-             // 因为 Promise 链会自动继续
-           }
-         }
+            async writeDescription(id, content) {
+              await this.acquireWriteLock(id);  // 等待前一个写操作完成
+              
+              try {
+                // 执行写操作...
+              } finally {
+                // 不需要手动释放锁！
+                // 因为 Promise 链会自动继续
+              }
+            }
    ```
 
 
@@ -2454,4 +2454,3 @@ function MarkdownViewer({ content }) {
 2. **MySQL**：学习最常用的关系型数据库
 3. **PostgreSQL**：学习高级特性和 JSON 支持
 4. **MongoDB**：学习文档型数据库
-5. **Redis**：作为缓存层，学习缓存设计
