@@ -37,6 +37,12 @@ class RequirementsManager {
     data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
 
     await this.storage.saveAll(data);
+    
+    // 返回时确保 description 字段存在（从文件读取）
+    if (this.storage.readDescription) {
+      newRequirement.description = await this.storage.readDescription(newRequirement.id);
+    }
+    
     return newRequirement;
   }
 
@@ -68,18 +74,37 @@ class RequirementsManager {
 
   // 根据ID获取需求
   async getRequirementById(id) {
+    // 如果存储适配器支持直接查询，使用优化查询
+    if (this.storage.queryById) {
+      return await this.storage.queryById(id);
+    }
+    // 否则使用通用方法
     const data = await this.storage.loadAll();
-    return data.requirements.find(req => req.id === id);
+    const requirement = data.requirements.find(req => req.id === id);
+    
+    // 如果是数据库存储，description 已经在 loadAll 中从文件读取
+    // 如果是文件存储，description 已经在数据中
+    return requirement;
   }
 
   // 根据状态筛选需求
   async getRequirementsByStatus(status) {
+    // 如果存储适配器支持直接查询，使用优化查询
+    if (this.storage.queryByStatus) {
+      return await this.storage.queryByStatus(status);
+    }
+    // 否则使用通用方法
     const data = await this.storage.loadAll();
     return data.requirements.filter(req => req.status === status);
   }
 
   // 根据优先级筛选需求
   async getRequirementsByPriority(priority) {
+    // 如果存储适配器支持直接查询，使用优化查询
+    if (this.storage.queryByPriority) {
+      return await this.storage.queryByPriority(priority);
+    }
+    // 否则使用通用方法
     const data = await this.storage.loadAll();
     return data.requirements.filter(req => req.priority === priority);
   }
@@ -114,6 +139,12 @@ class RequirementsManager {
     data.metadata.totalCount = data.requirements.length;
     data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
     await this.storage.saveAll(data);
+    
+    // 删除对应的 Markdown 文件
+    if (this.storage.deleteDescription) {
+      await this.storage.deleteDescription(id);
+    }
+    
     return true;
   }
 }

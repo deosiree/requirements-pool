@@ -1,0 +1,601 @@
+{
+  "requirements": [
+    {
+      "id": "0001",
+      "title": "git仓推送的读取功能",
+      "description": "未收到trans仓的提交\n--------------------------\n1.已验证截图会读取并生成\n2.验证git仓推送的读取功能，未生效，比如我的日报生成工具的推送，他就没读到，待验证",
+      "category": "功能",
+      "priority": "高",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "日报生成系统"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "日报生成系统"
+      ],
+      "createdAt": "2025-12-21 23:43:13",
+      "updatedAt": "2025-12-26 00:11:56",
+      "notes": "xxx",
+      "difficulty": "中"
+    },
+    {
+      "id": "0003",
+      "title": "可切分支的统编任务",
+      "description": "node {\n  // 配置参数\n  def branch = \"mon-cn-1.4.0\"          // 目标分支名称\n  def langList = [\n    [name: \"英文\", code: \"en_US\"],\n    [name: \"俄文\", code: \"ru_RU\"],\n    [name: \"西文\", code: \"es_ES\"],\n    // [name: \"法文\", code: \"fr_FR\"],\n    [name: \"中文\", code: \"zh_CN\"],\n  ]// 所有语言信息\n  def romoteHost = \"115\"// 服务端\n  def testHost = \"28\"// 测试机\n\n  def remoteName = \"origin\"             // 远程仓库名称\n  def codeBaseBranch = \"base\"           // 代码仓基础分支名称\n  def langBaseBranch = \"develop\"           // 翻译仓基础分支名称\n\n  def remote = [:]// 服务端\n  remote.name = 'run'\n  remote.host = '10.17.196.' + romoteHost\n  remote.user = 'shr'\n  remote.password = 'SYhr_5000'\n  remote.allowAnyHosts = true\n  \n  def tester = [:]// 测试机\n  tester.name = 'run'\n  tester.host = '10.17.196.' + testHost\n  tester.user = 'shr'\n  tester.password = 'SYhr_5000'\n  tester.allowAnyHosts = true\n  \n  // stage('更新115的代码分支') {\n  //     dir('/home/shr/trans-code') {\n  //         script {\n  //             try {\n  //                 // 尝试切换到本地分支（如果存在）\n  //                 echo \"尝试切换到本地分支 ${branch}...\"\n  //                 sshCommand(\n  //                     remote: remote,\n  //                     command: \"\"\"\n  //                         cd /home/shr/trans-code &&\n  //                         git reset --hard HEAD &&\n  //                         git clean -fd &&\n  //                         git checkout ${branch}\n  //                     \"\"\"\n  //                 )\n  //                 echo \"✅ 成功切换到本地分支 ${branch}\"\n                  \n  //                 // 拉取远程最新代码（如果存在远程分支）\n  //                 try {\n  //                     sshCommand(\n  //                         remote: remote,\n  //                         command: \"\"\"\n  //                             cd /home/shr/trans-code &&\n  //                             git fetch ${remoteName} &&\n  //                             git reset --hard ${remoteName}/${branch}\n  //                         \"\"\"\n  //                     )\n  //                     echo \"✅ 已更新本地分支 ${branch} 到远程最新状态\"\n  //                 } catch (Exception e) {\n  //                     echo \"⚠️ 无法拉取远程分支 ${branch}，可能不存在或网络问题: ${e.getMessage()}\"\n  //                 }\n  //             } catch (Exception e1) {\n  //                 echo \"⚠️ 本地分支 ${branch} 不存在或切换失败: ${e1.getMessage()}\"\n                  \n  //                 try {\n  //                     // 尝试从远程分支创建本地分支\n  //                     echo \"尝试从远程分支 ${branch} 创建本地分支...\"\n  //                     sshCommand(\n  //                         remote: remote,\n  //                         command: \"\"\"\n  //                             cd /home/shr/trans-code &&\n  //                             git fetch ${remoteName} &&\n  //                             git checkout -b ${branch} ${remoteName}/${branch}\n  //                         \"\"\"\n  //                     )\n  //                     echo \"✅ 成功从远程分支 ${branch} 创建本地分支\"\n  //                 } catch (Exception e2) {\n  //                     echo \"⚠️ 远程分支 ${branch} 不存在或创建失败: ${e2.getMessage()}\"\n                      \n  //                     try {\n  //                         // 远程分支也不存在，基于基础分支创建新分支\n  //                         echo \"基于 ${codeBaseBranch} 创建新分支 ${branch}...\"\n  //                         sshCommand(\n  //                             remote: remote,\n  //                             command: \"\"\"\n  //                                 cd /home/shr/trans-code &&\n  //                                 git checkout ${codeBaseBranch} &&\n  //                                 git pull ${remoteName} ${codeBaseBranch} &&\n  //                                 git checkout -b ${branch} &&\n  //                                 git push -u ${remoteName} ${branch}\n  //                             \"\"\"\n  //                         )\n  //                         echo \"✅ 成功创建并推送新分支 ${branch}\"\n  //                     } catch (Exception e3) {\n  //                         error \"❌ 创建新分支 ${branch} 失败: ${e3.getMessage()}\"\n  //                     }\n  //                 }\n  //             }\n  //         }\n  //     }\n  // }\n\n  stage('更新' + testHost + '的翻译分支') {\n      dir('/home/shr/iasp/run/lang/') {\n          script {\n              try {\n                  // 尝试切换到本地分支（如果存在）\n                  echo \"尝试切换到本地分支 ${branch}...\"\n                  sshCommand(\n                      remote: tester,\n                      command: \"\"\"\n                          cd /home/shr/iasp/run/lang/ &&\n                          git reset --hard HEAD &&\n                          git clean -fd &&\n                          git checkout ${branch}\n                      \"\"\"\n                  )\n                  echo \"✅ 成功切换到本地分支 ${branch}\"\n                  \n                  // 拉取远程最新代码（如果存在远程分支）\n                  try {\n                      sshCommand(\n                          remote: tester,\n                          command: \"\"\"\n                              cd /home/shr/iasp/run/lang/ &&\n                              git fetch ${remoteName} &&\n                              git reset --hard ${remoteName}/${branch}\n                          \"\"\"\n                      )\n                      echo \"✅ 已更新本地分支 ${branch} 到远程最新状态\"\n                  } catch (Exception e) {\n                      echo \"⚠️ 无法拉取远程分支 ${branch}，可能不存在或网络问题: ${e.getMessage()}\"\n\n                      try {\n                        // 本地分支存在，远程分支不存在，基于基础分支创建新分支\n                        echo \"尝试从根据本地分支 ${branch} 推送新远程分支 ${remoteName}/${branch}...\"\n                        sshCommand(\n                            remote: tester,\n                            command: \"\"\"\n                                cd /home/shr/iasp/run/lang/ &&\n                                git push -u ${remoteName} ${branch}\n                            \"\"\"\n                        )\n                        echo \"✅ 成功推送新远程分支 ${remoteName}/${branch}\"\n                    } catch (Exception e3) {\n                        error \"❌ 创建新远程分支 ${branch} 失败: ${e3.getMessage()}\"\n                    }\n                  }\n              } catch (Exception e1) {\n                  echo \"⚠️ 本地分支 ${branch} 不存在或切换失败: ${e1.getMessage()}\"\n                  \n                  try {\n                      // 尝试从远程分支创建本地分支\n                      echo \"尝试从远程分支 ${branch} 创建本地分支...\"\n                      sshCommand(\n                          remote: tester,\n                          command: \"\"\"\n                              cd /home/shr/iasp/run/lang/ &&\n                              git fetch ${remoteName} &&\n                              git checkout -b ${branch} ${remoteName}/${branch}\n                          \"\"\"\n                      )\n                      echo \"✅ 成功从远程分支 ${branch} 创建本地分支\"\n                  } catch (Exception e2) {\n                      echo \"⚠️ 远程分支 ${branch} 不存在或创建失败: ${e2.getMessage()}\"\n                      \n                      try {\n                          // 远程分支也不存在，基于基础分支创建新分支\n                          echo \"基于 ${langBaseBranch} 创建新分支 ${branch}...\"\n                          sshCommand(\n                              remote: tester,\n                              command: \"\"\"\n                                  cd /home/shr/iasp/run/lang/ &&\n                                  git checkout ${langBaseBranch} &&\n                                  git pull ${remoteName} ${langBaseBranch} &&\n                                  git checkout -b ${branch} &&\n                                  git push -u ${remoteName} ${branch}\n                              \"\"\"\n                          )\n                          echo \"✅ 成功创建并推送新分支 ${branch}\"\n                      } catch (Exception e3) {\n                          error \"❌ 创建新分支 ${branch} 失败: ${e3.getMessage()}\"\n                      }\n                  }\n              }\n          }\n      }\n  }\n\n   stage(romoteHost + '拉取代码仓') {\n       dir ('/home/shr/i18n/extract/') {\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/update_repo_branch.py /home/shr/code/script/trans_repo.json ${branch}\n           \"\"\"\n           echo \"✅ trans_repo.json切换到分支 ${branch}成功\"\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/modify_repo.py --file /home/shr/code/script/trans_repo.json --branch ${branch} --url 10.17.196.23\n           \"\"\"\n           echo \"✅ 修改JSON仓库配置：批量更新分支和URL\"\n           sshCommand remote: remote, command: \"\"\"\n                python3 /home/shr/code/script/init_repo.py --path /home/shr/trans-code --file /home/shr/code/script/trans_repo.json --max-workers 8\n           \"\"\"\n           echo \"✅ 拉取最新代码\"\n       }\n   }\n  \n    stage(romoteHost + '生成TS') {\n       dir ('/home/shr/i18n/extract/') {\n           sshCommand remote: remote, command: \"\"\"\n                sh /home/shr/i18n/extract/run_pt_extract.sh --sp /home/shr/trans-code --env /home/shr/trans-code --pp /home/shr/trans-code/src/plat/\n           \"\"\"\n       }\n    }\n\n   for (lang in langList) {\n       stage(\"清除${testHost}的${lang.name}TS\") {\n           echo \"清理 ${lang.name}(${lang.code}) 数据\"\n           dir('/home/shr/trans-code/run') {\n               // 使用字符串拼接确保变量解析\n               sshCommand(\n                   remote: remote,\n                   command: \"ssh shr@\" + tester.host + \" \\\"rm -rf /home/shr/iasp/run/lang/\" + lang.code + \"/ts/\\\"\"\n               )\n           }\n       }\n   }\n  \n   for (lang in langList) {\n       stage(\"同步${romoteHost}的${lang.name}TS到${testHost}\") {\n           echo \"同步 ${lang.name}(${lang.code}) 数据\"\n           dir('/home/shr/trans-code/run') {\n               // 使用字符串拼接确保变量解析\n               sshCommand(\n                   remote: remote,\n                   command: \"scp -r /home/shr/trans-code/run/lang/\" + lang.code + \"/ts shr@\" + tester.host + \":/home/shr/iasp/run/lang/\" + lang.code\n               )\n           }\n       }\n   }\n  \n   stage(\"同步${romoteHost}的dic到${testHost}\") {\n       dir('/home/shr/trans-code/run') {\n           // 使用字符串拼接确保变量解析\n           sshCommand(\n               remote: remote,\n               command: \"scp -r /home/shr/trans-code/run/lang/dic/pt shr@\" + tester.host + \":/home/shr/iasp/run/lang/dic\"\n           )\n       }\n   }\n}\n-----------------------------------------------\n删除测试用的远程分支：\ngit push origin --delete test\n删除测试用的本地分支：\ngit branch -D test\n-----------------------------------------------\n希望还能可切测试机（切不了，比如102，104，经常装新包装新环境，没装git）\n---------------------\n统编任务中添加脚本，可修改repo.json的branch属性值，然后拉取最新代码时就能拉取不同分支的代码了\n\n通用方法写好后，每次开新版本，还是要新建一个新的任务，只是修改变量值，这样方便版本管理，不用每次都修改任务配置",
+      "category": "功能",
+      "priority": "高",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-22 22:41:41",
+      "updatedAt": "2025-12-24 21:36:33",
+      "notes": ""
+    },
+    {
+      "id": "0005",
+      "title": "备忘录功能",
+      "description": "1.备忘录是一种特殊类型，可以和添加需求区分开\n2.备忘录的编辑中有闹钟提示\n3.可选设置闹钟提示\n4.闹钟提示可以循环提示、单次提示等",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "备忘录"
+      ],
+      "estimatedEffort": "3天",
+      "dependencies": [],
+      "tags": [
+        "备忘录"
+      ],
+      "createdAt": "2025-12-22 23:28:00",
+      "updatedAt": "2025-12-22 23:28:00",
+      "notes": "同理，先在首页中添加子控件，计时&&闹钟"
+    },
+    {
+      "id": "0008",
+      "title": "拷贝develop分支中的dic和rd",
+      "description": "网关机版本",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "estimatedEffort": "1天",
+      "dependencies": [],
+      "tags": [
+        "词库翻译",
+        "网关机版本"
+      ],
+      "createdAt": "2025-12-23 11:28:07",
+      "updatedAt": "2025-12-23 11:28:07",
+      "notes": ""
+    },
+    {
+      "id": "0012",
+      "title": "冻结保护按钮在首行",
+      "description": "冻结保护按钮在首行，不随滚动条下浮",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-23 15:01:15",
+      "updatedAt": "2025-12-26 00:11:30",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0013",
+      "title": "必选是否分析-是，不选就不保存了，这个逻辑是错误的",
+      "description": "必选是否分析-是，不选就不保存了，这个逻辑是错误的，分析需求不是必填项，保存完也无需强制我选择是否要分析，是否要分析的那个弹窗整个都是多余的，分析需求的tab页就放在那里待开发",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-23 15:01:46",
+      "updatedAt": "2025-12-26 00:11:28",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0014",
+      "title": "需求描述-状态",
+      "description": "1.需求描述不为必选\n2.状态在编辑中也希望可以编辑\n3.每一列都提供根据当前列升序/降序排序，默认根据状态来排序，状态排序顺序默认为从前到后",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-23 15:04:43",
+      "updatedAt": "2025-12-26 00:11:25",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0015",
+      "title": "分页按钮的size有问题",
+      "description": "分页按钮的size有问题\n\n影响项目也没写入标签中（新建时）",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-23 15:05:14",
+      "updatedAt": "2025-12-26 00:11:06",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0017",
+      "title": "加班时间计算有误",
+      "description": "\n\n19.00才0.5小时√\n----------------\n**时间区间**: 08:30 ~ 18:57\n\n**上午时间**: 4小时\n\n**下午时间**: 4小时\n\n**加班时间**: 0小时\n计算有误2（搞错了，对的）\n----------------\n计算有误：9；51时，计算上午时间已经是4小时了，计算错误啊\n------------------\n加班时间和上班时间计算错误：\n加班时间从18.30开始算，中间午休也不算（11.30-13.30，所以一天8小时工时8.30-12-30+13.30-17.30，加班时间从18.30开始算）",
+      "category": "功能",
+      "priority": "高",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "日报生成系统"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "日报生成系统"
+      ],
+      "createdAt": "2025-12-23 20:19:23",
+      "updatedAt": "2025-12-26 20:03:52",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0018",
+      "title": "“需求描述”列表功能增强",
+      "description": "将需求描述从简单的单行文本输入升级为支持多条记录、时间追踪、状态管理和折叠/搜索功能的列表组件。由于添加和编辑功能已合并到 RequirementDetailPage.jsx，只需要修改这一个文件。",
+      "category": "功能",
+      "priority": "低",
+      "status": "规划中",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 13:45:39",
+      "updatedAt": "2025-12-26 10:41:20",
+      "notes": "",
+      "difficulty": "高"
+    },
+    {
+      "id": "0019",
+      "title": "分析需求的功能",
+      "description": "1.不要每次提交后立即就弹是否立刻分析，\n2.而且选择是否立即分析，如果选否，就不保存该需求了，这个逻辑也是bug，所以直接取消掉这个分析弹窗，\n3.转为一个静态的tab页（目前就有），在其中做的和拓展后的需求描述一样，此外还增加插入附件等功能",
+      "category": "功能",
+      "priority": "低",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 13:48:04",
+      "updatedAt": "2025-12-26 00:10:57",
+      "notes": "",
+      "difficulty": "高"
+    },
+    {
+      "id": "0020",
+      "title": "添加文字脚本-自动拷贝",
+      "description": "\n---------------------\n无须每次手动拷贝，而是先执行键盘ctrl+insert和ctrl+c（以避免在powershell等页面中没法成功复制）\n然后再读剪贴板\n----------------------\n因为不同页面的右键，页面不一样，做右键-添加文字，难度太大了\n\n现在考虑做：监听并记录剪贴板，\n\n只记录剪贴板中的文字，且文字字符<200，并判断一下是否是代码，如果是代码格式的剪贴板，就不记录了，也不用记录图片、超链接等文字\n------------------------------\n类似锁屏脚本一样，写一个手动监听的脚本，使用ps命令powershell -Command \"Get-Clipboard -Format Text\"，更简单，也手动去冗余了，每天需要记录的文字信息实际上也没有那么多\n-----------------------------------\n自动监听不易，还要很麻烦的每次过滤，去重；就算过滤去重后，监听到的冗余仍然很多，建议手动监听\n--------------------------------------\n右键菜单，拷贝-日报\n\n相关附件：如.excel文件等也希望能支持",
+      "category": "功能",
+      "priority": "中",
+      "status": "规划中",
+      "impact": {},
+      "affectedProjects": [
+        "日报生成系统"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "日报生成系统"
+      ],
+      "createdAt": "2025-12-24 15:20:45",
+      "updatedAt": "2025-12-26 10:39:43",
+      "notes": "",
+      "difficulty": "高"
+    },
+    {
+      "id": "0022",
+      "title": "送翻的聚合取消聚合",
+      "description": "1.因为是全局使用的，所以想外挂这个功能，\n2.使用词条导出的csv文件，点击按钮“送翻聚合”，选择需要关注的列（举例：选择[\"词条\",\"comment\"]，我就会把[\"词条\",\"comment\"]内容相同的都聚合在一起）（可能不同部门的需求不一样，比如说平台，我一般翻译的时候就会先中文一样的都统一翻，翻完之后再根据不同的comment修改对应英文，只需要看词条和comment一样的就行了）\n3.我根据我选定的几个列来去重，获得聚合后的csv文件，然后送翻，\n4.送翻后，点击按钮“送翻取消聚合”，选择聚合并添加上送翻后外文的csv文件和当初导出的csv文件，选择需要关注的列（举例：选择[\"词条\",\"comment\"]，我就会把带翻译文件中[\"词条\",\"comment\"]内容相同的翻译都填到当初导出的csv文件中）\n5.生成的文件，在excel中再检查一遍，无误后更新翻译\n\n注意：\n1.输入/输出格式：保持 CSV UTF-8，\n2.回填时提示缺失/冲突（颜色标注：灰色/黄色）",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-24 17:13:51",
+      "updatedAt": "2025-12-24 17:13:51",
+      "notes": ""
+    },
+    {
+      "id": "0023",
+      "title": "添加需求的取消按钮是否功能重复",
+      "description": "添加需求时，既有<-取消，也有取消，是不是功能重复了",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 17:17:21",
+      "updatedAt": "2025-12-26 00:10:51",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0024",
+      "title": "需求列表处，双击可编辑标题、状态等，除了id，所有展示列都可以修改",
+      "description": "\n\n排序先低再高再平？还是？反正创建时间，我希望是先按照最新时间排序，再按照最晚时间排序\n-----\n需求列表处，双击可编辑标题、状态等，除了id，所有展示列都可以修改\n1.方便我修改状态\n2.修改优先级和标题也很常见，不需要我每次点进去进行修改",
+      "category": "功能",
+      "priority": "中",
+      "status": "开发中",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 19:12:41",
+      "updatedAt": "2025-12-26 00:10:47",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0025",
+      "title": "跳转到具体某一条需求后记录当前页信息，在退回到需求列表页后，仍回到原来位置，保持原来的查询条件，而不是完全初始化了",
+      "description": "用Hook useEffect处理副作用：可以监听到更新，发生更新事件后的副作用函数就是重新存储一遍状态值到sessionStorage\n-------\nbug:每次修改查询条件或者分页信息后，要记录缓存值，我现在修改了查询条件，然后添加需求，保存后回退，仍会回到修改查询条件前的状态\n重置也不行\n",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 21:38:08",
+      "updatedAt": "2025-12-26 00:10:34",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "0026",
+      "title": "左侧导航栏增加目录结构",
+      "description": "左侧导航栏增加目录结构\n1.+添加需求去掉\n2.右键目录，右键菜单有“添加目录”\n3.点击目录，显示该目录下的所有需求\n4.可以拖拽目录，以达到修改目录结构的功能\n5.在哪个目录下生成的，就属于哪个目录，拖拽后仍属于\n6.a目录包含b目录，则在a目录中即可以看到属于a目录的需求，也能看到属于b目录的需求\n7.当前数据的迁移：修改属性“受影响的项目“为“目录分类“，”目录分类“才为当前需求列表的目录结构树形",
+      "category": "功能",
+      "priority": "低",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-24 22:00:13",
+      "updatedAt": "2025-12-26 00:10:22",
+      "notes": "",
+      "difficulty": "中"
+    },
+    {
+      "id": "0027",
+      "title": "打包功能",
+      "description": "参考抖音上看来的，有免费的打包方案的",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-24 22:14:24",
+      "updatedAt": "2025-12-24 22:14:24",
+      "notes": ""
+    },
+    {
+      "id": "0028",
+      "title": "i18n测试",
+      "description": "1. ts/dic文件名带中文，保存是否正常\n2. 102文件同步弹窗\nfile_manager关掉即可",
+      "category": "功能",
+      "priority": "中",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "iasp"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "i18n",
+        "iasp"
+      ],
+      "createdAt": "2025-12-25 12:57:57",
+      "updatedAt": "2025-12-26 09:18:29",
+      "notes": ""
+    },
+    {
+      "id": "0029",
+      "title": "买cursor和claude code，要求能无限续杯+能使用梯子，不行就自己买",
+      "description": "",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [],
+      "createdAt": "2025-12-25 14:08:16",
+      "updatedAt": "2025-12-25 14:08:16",
+      "notes": ""
+    },
+    {
+      "id": "0030",
+      "title": "更新接口-异步执行，1w+词条会超时，不报500,就是硬跑超时了，写个异步执行+状态查询",
+      "description": "或者写一个脚本来执行词条更新，然后放到统编任务中，更新完才显示统编完了\n-------------------\n更新接口-异步执行，1w+词条会超时，不报500,就是硬跑超时了，写个异步执行+状态查询",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "estimatedEffort": "1周",
+      "dependencies": [],
+      "tags": [
+        "后端",
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-25 18:25:53",
+      "updatedAt": "2025-12-25 18:29:59",
+      "notes": ""
+    },
+    {
+      "id": "1766678307017-430fe683bd104a5f",
+      "title": "代码重构",
+      "description": "需求描述功能和分析功能写好后，把附件导入",
+      "category": "结构",
+      "priority": "高",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-25 23:58:27",
+      "updatedAt": "2025-12-26 00:10:02",
+      "notes": "",
+      "difficulty": "高"
+    },
+    {
+      "id": "1766678492708-ee9632070f7b47d1",
+      "title": "添加属性列",
+      "description": "1.添加难易程度，下拉框（高中低），去掉预估工作量\n2.在需求列表页和需求详情页都展示，都可编辑",
+      "category": "功能",
+      "priority": "高",
+      "status": "已完成",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "estimatedEffort": "",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-26 00:01:32",
+      "updatedAt": "2025-12-26 10:40:40",
+      "notes": "",
+      "difficulty": "低"
+    },
+    {
+      "id": "1766711849975-f559e2391ad44486",
+      "title": "影响项目的searchType也应该是search，而不是text，我可能记不住要search的项目是什么",
+      "description": "",
+      "category": "功能",
+      "priority": "高",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "difficulty": "低",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-26 09:17:29",
+      "updatedAt": "2025-12-26 10:40:04",
+      "notes": ""
+    },
+    {
+      "id": "1766712616872-ccb41edab4424c70",
+      "title": "研究前端测试：可以控制浏览器的chrome dev-tool mcp以及自动化测试mcp",
+      "description": "可以以updateAt为例进行测试，因为前后端测试文件都有，逻辑上也清晰，功能比较简单",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "需求缓冲池"
+      ],
+      "difficulty": "中",
+      "dependencies": [],
+      "tags": [
+        "需求缓冲池"
+      ],
+      "createdAt": "2025-12-26 09:30:16",
+      "updatedAt": "2025-12-26 09:31:13",
+      "notes": ""
+    },
+    {
+      "id": "1766727299964-7eff46792cba4483",
+      "title": "分支新建后，都要清空原有翻译，再回写",
+      "description": "分支新建后，都要清空原有翻译，再回写\n1.添加统编任务的步骤：清空翻译仓翻译\n2.统编得到的ts文件中不带翻译\n3.分支新建\n4.在工作台中使用预翻译进行翻译（等于都用的改过的主分支上的翻译）\n5.翻译后回写\n6.回写后推送",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "difficulty": "中",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-26 13:34:59",
+      "updatedAt": "2025-12-26 13:34:59",
+      "notes": ""
+    },
+    {
+      "id": "1766732139641-00df356144494c77",
+      "title": "翻译存在问题的模块",
+      "description": "1.图形配置-姚沪升和王乐进\n图形配置中完全没翻，图形高级配置用命令行打开，局部未翻\ngui_general_advanced_plug\ngui_general_sysconfig_plug\ngui_integrate_graphic_tdb_io\n-----------------------\n姚沪升差“行为、检索器”没翻，ui带了notr\n王乐进的插件没翻gui_integrate --xml systemio.xml\n\n\n2.intergrate黄勇\n通用计算\n导入导出工具\n\n3.",
+      "category": "功能",
+      "priority": "高",
+      "status": "开发中",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "difficulty": "低",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-26 14:55:39",
+      "updatedAt": "2025-12-26 18:54:15",
+      "notes": ""
+    },
+    {
+      "id": "1766733114073-25ab1d2d54f7486e",
+      "title": "前端-分支新建局限性-添加用户提示",
+      "description": "分支新建\n更新存在的问题\n\n1. 配置文件无法更新,因为词条来源需要调用平台提供的接口获取的，通过lang文件夹导入的配置文件的词条无法获取该词条来源信息(前端给用户提醒)，多个配置文件的词条会写到同一个dic文件中\n   - 分支新建: 需要修改导入类型为CONFIG\n   - 更新接口: \n2. 枚举不行，导入类型不对   √\n   - 分支新建: 需要修改导入类型为ENUM\n3. ts可以\n4. tr的也不行，因为tr更新读取的是/pt和/jk的文件夹的文件，这个文件夹是在工作台导入时用户选的\n   - 更新接口修改: 根据回写的文件文件名, 分别到tr和pt文件夹下找对应的文件(根据用户所在的部门)\n5. 对象数据，元数据（目前的接口就没有更新）\n   前端加提示不更新DB，DB_META\n   冗余校验\n   ts无影响\n   tr: 根据回写的文件文件名, 分别到tr和pt文件夹下找对应的文件(根据用户所在的部门)",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "difficulty": "低",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-26 15:11:54",
+      "updatedAt": "2025-12-26 15:18:01",
+      "notes": ""
+    },
+    {
+      "id": "1766733251261-b8e3fe72ad304163",
+      "title": "28装新包，git也会丢，如何git init 修改统编任务",
+      "description": "也不用git init，直接拷贝一个lang仓备份到shr下，每次没有.git就拷贝一下过去，放弃本地更新，拉取远程最新",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译",
+        "统编任务"
+      ],
+      "difficulty": "中",
+      "dependencies": [],
+      "tags": [
+        "词库翻译",
+        "统编任务"
+      ],
+      "createdAt": "2025-12-26 15:14:11",
+      "updatedAt": "2025-12-26 15:17:14",
+      "notes": ""
+    }
+  ],
+  "metadata": {
+    "createdAt": "2024-12-21 22:18:00",
+    "lastUpdated": "2025-12-26 20:03:52",
+    "totalCount": 29
+  }
+}

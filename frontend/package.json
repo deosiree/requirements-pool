@@ -15,7 +15,9 @@
     "antd": "^5.12.0",
     "@ant-design/icons": "^5.2.6",
     "dayjs": "^1.11.10",
-    "recharts": "^2.10.3"
+    "recharts": "^2.10.3",
+    "@uiw/react-md-editor": "^3.4.7",
+    "react-markdown": "^9.0.1"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",

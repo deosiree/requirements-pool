@@ -14,6 +14,8 @@ import {
   Input,
   Select,
 } from 'antd'
+
+const { Option } = Select
 import {
   ArrowLeftOutlined,
   EditOutlined,
@@ -22,6 +24,8 @@ import {
 } from '@ant-design/icons'
 import { requirementsAPI } from '../services/api'
 import AnalysisView from '../components/AnalysisView'
+import MarkdownEditor from '../components/MarkdownEditor'
+import ReactMarkdown from 'react-markdown'
 import dayjs from 'dayjs'
 
 // 优先级选项
@@ -444,7 +448,15 @@ function RequirementDetailPage() {
                   </Form.Item>
 
                   <Form.Item name="description" label="需求描述">
-                    <Input.TextArea rows={6} placeholder="请详细描述需求的内容、背景和目标..." />
+                    <Form.Item noStyle shouldUpdate={(prevValues, currentValues) => prevValues.description !== currentValues.description}>
+                      {({ getFieldValue, setFieldValue }) => (
+                        <MarkdownEditor
+                          value={getFieldValue('description') || ''}
+                          onChange={(value) => setFieldValue('description', value)}
+                          mode="edit"
+                        />
+                      )}
+                    </Form.Item>
                   </Form.Item>
 
                   <Form.Item name="category" label={isAddMode ? '需求分类' : '分类'} rules={[{ required: true, message: '请选择或输入分类' }]}>
@@ -554,8 +566,12 @@ function RequirementDetailPage() {
                         ) : '-'}
                       </Descriptions.Item>
                       <Descriptions.Item label="需求描述" span={2}>
-                        <div style={{ whiteSpace: 'pre-wrap' }}>
-                          {requirement.description || '-'}
+                        <div style={{ padding: '16px', border: '1px solid #f0f0f0', borderRadius: '4px', minHeight: '100px' }}>
+                          {requirement.description ? (
+                            <ReactMarkdown>{requirement.description}</ReactMarkdown>
+                          ) : (
+                            <span style={{ color: '#999' }}>-</span>
+                          )}
                         </div>
                       </Descriptions.Item>
                       {requirement.notes && (

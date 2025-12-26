@@ -3,7 +3,7 @@ const path = require('path');
 module.exports = {
   // 数据存储类型：'file' | 'database'
   // 后续迁移数据库时，只需修改此配置为 'database'
-  storageType: 'file',
+  storageType: 'database',
   
   // 文件存储配置
   fileStorage: {
@@ -13,12 +13,14 @@ module.exports = {
     requirementsDir: path.join(__dirname, 'requirements')
   },
   
-  // 数据库配置（预留，后续迁移时使用）
+  // 数据库配置
   database: {
-    // type: 'mongodb' | 'mysql' | 'postgresql' | ...
-    // connectionString: '',
-    // tableName: 'requirements',
-    // ...
+    // SQLite 数据库文件路径
+    path: path.join(__dirname, 'requirements', 'requirements.db'),
+    // Markdown 文件存储目录
+    descriptionsDir: path.join(__dirname, 'requirements', 'descriptions'),
+    // 表名
+    tableName: 'requirements'
   }
 };
 
