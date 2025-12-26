@@ -169,10 +169,10 @@
     {
       "id": "0017",
       "title": "加班时间计算有误",
-      "description": "加班时间和上班时间计算错误：\n加班时间从18.30开始算，中间午休也不算（11.30-13.30，所以一天8小时工时8.30-12-30+13.30-17.30，加班时间从18.30开始算）",
+      "description": "计算有误：9；51时，计算上午时间已经是4小时了，计算错误啊\n------------------\n加班时间和上班时间计算错误：\n加班时间从18.30开始算，中间午休也不算（11.30-13.30，所以一天8小时工时8.30-12-30+13.30-17.30，加班时间从18.30开始算）",
       "category": "功能",
       "priority": "高",
-      "status": "测试中",
+      "status": "开发中",
       "impact": {},
       "affectedProjects": [
         "日报生成系统"
@@ -183,7 +183,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-23 20:19:23",
-      "updatedAt": "2025-12-26 00:11:54",
+      "updatedAt": "2025-12-26 10:39:38",
       "notes": "",
       "difficulty": "低"
     },
@@ -193,7 +193,7 @@
       "description": "将需求描述从简单的单行文本输入升级为支持多条记录、时间追踪、状态管理和折叠/搜索功能的列表组件。由于添加和编辑功能已合并到 RequirementDetailPage.jsx，只需要修改这一个文件。",
       "category": "功能",
       "priority": "低",
-      "status": "待评估",
+      "status": "规划中",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -204,7 +204,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-24 13:45:39",
-      "updatedAt": "2025-12-26 00:11:02",
+      "updatedAt": "2025-12-26 10:41:20",
       "notes": "",
       "difficulty": "高"
     },
@@ -235,7 +235,7 @@
       "description": "\n---------------------\n无须每次手动拷贝，而是先执行键盘ctrl+insert和ctrl+c（以避免在powershell等页面中没法成功复制）\n然后再读剪贴板\n----------------------\n因为不同页面的右键，页面不一样，做右键-添加文字，难度太大了\n\n现在考虑做：监听并记录剪贴板，\n\n只记录剪贴板中的文字，且文字字符<200，并判断一下是否是代码，如果是代码格式的剪贴板，就不记录了，也不用记录图片、超链接等文字\n------------------------------\n类似锁屏脚本一样，写一个手动监听的脚本，使用ps命令powershell -Command \"Get-Clipboard -Format Text\"，更简单，也手动去冗余了，每天需要记录的文字信息实际上也没有那么多\n-----------------------------------\n自动监听不易，还要很麻烦的每次过滤，去重；就算过滤去重后，监听到的冗余仍然很多，建议手动监听\n--------------------------------------\n右键菜单，拷贝-日报\n\n相关附件：如.excel文件等也希望能支持",
       "category": "功能",
       "priority": "中",
-      "status": "待评估",
+      "status": "规划中",
       "impact": {},
       "affectedProjects": [
         "日报生成系统"
@@ -246,7 +246,7 @@
         "日报生成系统"
       ],
       "createdAt": "2025-12-24 15:20:45",
-      "updatedAt": "2025-12-26 00:11:50",
+      "updatedAt": "2025-12-26 10:39:43",
       "notes": "",
       "difficulty": "高"
     },
@@ -429,27 +429,6 @@
       "notes": ""
     },
     {
-      "id": "0032",
-      "title": "添加修改时间列，当前没有修改时间的需求项，就填写创建时间",
-      "description": "",
-      "category": "功能",
-      "priority": "中",
-      "status": "测试中",
-      "impact": {},
-      "affectedProjects": [
-        "需求缓冲池"
-      ],
-      "estimatedEffort": "",
-      "dependencies": [],
-      "tags": [
-        "需求缓冲池"
-      ],
-      "createdAt": "2025-12-25 19:10:17",
-      "updatedAt": "2025-12-26 09:26:55",
-      "notes": "",
-      "difficulty": "低"
-    },
-    {
       "id": "1766678307017-430fe683bd104a5f",
       "title": "代码重构",
       "description": "需求描述功能和分析功能写好后，把附件导入",
@@ -475,8 +454,8 @@
       "title": "添加属性列",
       "description": "1.添加难易程度，下拉框（高中低），去掉预估工作量\n2.在需求列表页和需求详情页都展示，都可编辑",
       "category": "功能",
-      "priority": "中",
-      "status": "测试中",
+      "priority": "高",
+      "status": "已完成",
       "impact": {},
       "affectedProjects": [
         "需求缓冲池"
@@ -487,7 +466,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-26 00:01:32",
-      "updatedAt": "2025-12-26 00:09:58",
+      "updatedAt": "2025-12-26 10:40:40",
       "notes": "",
       "difficulty": "低"
     },
@@ -496,7 +475,7 @@
       "title": "影响项目的searchType也应该是search，而不是text，我可能记不住要search的项目是什么",
       "description": "",
       "category": "功能",
-      "priority": "中",
+      "priority": "高",
       "status": "待评估",
       "impact": {},
       "affectedProjects": [
@@ -508,7 +487,7 @@
         "需求缓冲池"
       ],
       "createdAt": "2025-12-26 09:17:29",
-      "updatedAt": "2025-12-26 09:26:23",
+      "updatedAt": "2025-12-26 10:40:04",
       "notes": ""
     },
     {
@@ -530,11 +509,93 @@
       "createdAt": "2025-12-26 09:30:16",
       "updatedAt": "2025-12-26 09:31:13",
       "notes": ""
+    },
+    {
+      "id": "1766727299964-7eff46792cba4483",
+      "title": "分支新建后，都要清空原有翻译，再回写",
+      "description": "分支新建后，都要清空原有翻译，再回写\n1.添加统编任务的步骤：清空翻译仓翻译\n2.统编得到的ts文件中不带翻译\n3.分支新建\n4.在工作台中使用预翻译进行翻译（等于都用的改过的主分支上的翻译）\n5.翻译后回写\n6.回写后推送",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "difficulty": "中",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-26 13:34:59",
+      "updatedAt": "2025-12-26 13:34:59",
+      "notes": ""
+    },
+    {
+      "id": "1766732139641-00df356144494c77",
+      "title": "翻译存在问题的模块",
+      "description": "1.图形配置-姚沪升和王乐进\n图形配置中完全没翻，图形高级配置用命令行打开，局部未翻\ngui_general_advanced_plug\ngui_general_sysconfig_plug\ngui_integrate_graphic_tdb_io\n-----------------------\n姚沪升差“行为、检索器”没翻，ui带了notr\n王乐进的插件没翻gui_integrate --xml systemio.xml\n\n\n2.intergrate黄勇\n通用计算\n导入导出工具\n\n3.",
+      "category": "功能",
+      "priority": "高",
+      "status": "开发中",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "difficulty": "低",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-26 14:55:39",
+      "updatedAt": "2025-12-26 18:54:15",
+      "notes": ""
+    },
+    {
+      "id": "1766733114073-25ab1d2d54f7486e",
+      "title": "前端-分支新建局限性-添加用户提示",
+      "description": "分支新建\n更新存在的问题\n\n1. 配置文件无法更新,因为词条来源需要调用平台提供的接口获取的，通过lang文件夹导入的配置文件的词条无法获取该词条来源信息(前端给用户提醒)，多个配置文件的词条会写到同一个dic文件中\n   - 分支新建: 需要修改导入类型为CONFIG\n   - 更新接口: \n2. 枚举不行，导入类型不对   √\n   - 分支新建: 需要修改导入类型为ENUM\n3. ts可以\n4. tr的也不行，因为tr更新读取的是/pt和/jk的文件夹的文件，这个文件夹是在工作台导入时用户选的\n   - 更新接口修改: 根据回写的文件文件名, 分别到tr和pt文件夹下找对应的文件(根据用户所在的部门)\n5. 对象数据，元数据（目前的接口就没有更新）\n   前端加提示不更新DB，DB_META\n   冗余校验\n   ts无影响\n   tr: 根据回写的文件文件名, 分别到tr和pt文件夹下找对应的文件(根据用户所在的部门)",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译"
+      ],
+      "difficulty": "低",
+      "dependencies": [],
+      "tags": [
+        "词库翻译"
+      ],
+      "createdAt": "2025-12-26 15:11:54",
+      "updatedAt": "2025-12-26 15:18:01",
+      "notes": ""
+    },
+    {
+      "id": "1766733251261-b8e3fe72ad304163",
+      "title": "28装新包，git也会丢，如何git init 修改统编任务",
+      "description": "也不用git init，直接拷贝一个lang仓备份到shr下，每次没有.git就拷贝一下过去，放弃本地更新，拉取远程最新",
+      "category": "功能",
+      "priority": "中",
+      "status": "待评估",
+      "impact": {},
+      "affectedProjects": [
+        "词库翻译",
+        "统编任务"
+      ],
+      "difficulty": "中",
+      "dependencies": [],
+      "tags": [
+        "词库翻译",
+        "统编任务"
+      ],
+      "createdAt": "2025-12-26 15:14:11",
+      "updatedAt": "2025-12-26 15:17:14",
+      "notes": ""
     }
   ],
   "metadata": {
     "createdAt": "2024-12-21 22:18:00",
-    "lastUpdated": "2025-12-26 09:31:13",
-    "totalCount": 26
+    "lastUpdated": "2025-12-26 18:54:15",
+    "totalCount": 29
   }
 }
