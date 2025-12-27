@@ -14,6 +14,7 @@
 **文件**: `backend/src/routes/ApiRouter.js`
 
 创建一个 `ApiRouter` 类，封装以下功能：
+
 - 统一的错误处理（try-catch）
 - 统一的响应格式（success, data, message, count）
 - 支持从 req.params、req.body、req.query 获取参数
@@ -22,7 +23,8 @@
 
 ### 第二阶段：异步分析任务（已完成）
 
-**文件**: 
+**文件**:
+
 - `backend/src/services/AnalysisTaskManager.js` - 分析任务管理器
 - `backend/src/services/analysisService.js` - 分析服务函数
 
@@ -31,7 +33,8 @@
 ### 第三阶段：模块化重构（进行中）
 
 **目录结构**:
-```
+
+````javascript
 backend/
 ├── server.js                    # 入口文件（简化，调用 api/index.js）
 ├── src/
@@ -49,30 +52,30 @@ backend/
 **模块划分**:
 
 1. **requirements.js** - 需求 CRUD 操作
-   - `GET /api/requirements` - 获取所有需求
-   - `GET /api/requirements/:id` - 根据 ID 获取需求
-   - `POST /api/requirements` - 添加新需求
-   - `PUT /api/requirements/:id` - 更新需求
-   - `DELETE /api/requirements/:id` - 删除需求
+            - `GET /api/requirements` - 获取所有需求
+            - `GET /api/requirements/:id` - 根据 ID 获取需求
+            - `POST /api/requirements` - 添加新需求
+            - `PUT /api/requirements/:id` - 更新需求
+            - `DELETE /api/requirements/:id` - 删除需求
 
 2. **analysis.js** - 分析相关路由
-   - `POST /api/requirements/:id/analyze` - 提交分析任务
-   - `GET /api/requirements/:id/analyze/result` - 获取分析结果
+            - `POST /api/requirements/:id/analyze` - 提交分析任务
+            - `GET /api/requirements/:id/analyze/result` - 获取分析结果
 
 3. **filters.js** - 筛选相关路由
-   - `GET /api/requirements/status/:status` - 按状态筛选
-   - `GET /api/requirements/priority/:priority` - 按优先级筛选
+            - `GET /api/requirements/status/:status` - 按状态筛选
+            - `GET /api/requirements/priority/:priority` - 按优先级筛选
 
 4. **system.js** - 系统路由
-   - `GET /health` - 健康检查
-   - `GET /` - API 文档
+            - `GET /health` - 健康检查
+            - `GET /` - API 文档
 
 5. **index.js** - API 主入口
-   - 创建 Express 应用
-   - 配置中间件
-   - 初始化业务逻辑模块
-   - 注册所有路由模块
-   - 导出 app 实例
+            - 创建 Express 应用
+            - 配置中间件
+            - 初始化业务逻辑模块
+            - 注册所有路由模块
+            - 导出 app 实例
 
 **模块接口设计**:
 
@@ -87,7 +90,6 @@ function registerRequirementsRoutes(apiRouter, manager) {
 
 module.exports = { registerRequirementsRoutes };
 ```
-
 ```javascript
 // index.js
 const { registerRequirementsRoutes } = require('./requirements');
@@ -113,31 +115,31 @@ registerAnalysisRoutes(apiRouter, manager, analysisTaskManager);
 ### 进行中
 
 6. **创建 API 目录结构**
-   - 创建 `backend/src/api/` 目录
+            - 创建 `backend/src/api/` 目录
 
 7. **创建路由模块文件**
-   - `requirements.js` - 提取需求 CRUD 路由
-   - `analysis.js` - 提取分析路由
-   - `filters.js` - 提取筛选路由
-   - `system.js` - 提取系统路由
+            - `requirements.js` - 提取需求 CRUD 路由
+            - `analysis.js` - 提取分析路由
+            - `filters.js` - 提取筛选路由
+            - `system.js` - 提取系统路由
 
 8. **创建 API 主入口**
-   - `index.js` - 初始化 Express，配置中间件，注册所有路由
+            - `index.js` - 初始化 Express，配置中间件，注册所有路由
 
 9. **重构 server.js**
-   - 简化为只调用 `api/index.js` 并启动服务器
+            - 简化为只调用 `api/index.js` 并启动服务器
 
 10. ✅ **模块化重构完成**
-    - 创建了所有路由模块文件
-    - 重构了 server.js 为入口文件
+                - 创建了所有路由模块文件
+                - 重构了 server.js 为入口文件
 
 11. **测试验证**（进行中）
-    - 重写测试文件，覆盖所有 API 路由
-    - 测试 CRUD 操作
-    - 测试异步分析任务
-    - 测试筛选功能
-    - 测试错误处理
-    - 验证模块化结构工作正常
+                - 重写测试文件，覆盖所有 API 路由
+                - 测试 CRUD 操作
+                - 测试异步分析任务
+                - 测试筛选功能
+                - 测试错误处理
+                - 验证模块化结构工作正常
 
 ## 文件变更清单
 
@@ -163,31 +165,31 @@ registerAnalysisRoutes(apiRouter, manager, analysisTaskManager);
 **测试覆盖范围**:
 
 1. **系统路由测试**
-   - ✅ GET /health - 健康检查
-   - ✅ GET / - API 文档
+            - ✅ GET /health - 健康检查
+            - ✅ GET / - API 文档
 
 2. **需求 CRUD 测试**
-   - ✅ GET /api/requirements - 获取所有需求
-   - ✅ GET /api/requirements/:id - 根据 ID 获取需求
-   - ✅ POST /api/requirements - 添加新需求
-   - ✅ PUT /api/requirements/:id - 更新需求
-   - ✅ DELETE /api/requirements/:id - 删除需求
-   - ✅ 错误处理：404（需求不存在）、400（数据验证失败）
+            - ✅ GET /api/requirements - 获取所有需求
+            - ✅ GET /api/requirements/:id - 根据 ID 获取需求
+            - ✅ POST /api/requirements - 添加新需求
+            - ✅ PUT /api/requirements/:id - 更新需求
+            - ✅ DELETE /api/requirements/:id - 删除需求
+            - ✅ 错误处理：404（需求不存在）、400（数据验证失败）
 
 3. **分析任务测试**
-   - ✅ POST /api/requirements/:id/analyze - 提交分析任务
-   - ✅ GET /api/requirements/:id/analyze/result - 查询分析结果
-   - ✅ 异步任务状态流转（pending → processing → completed）
-   - ✅ 错误处理：404（需求不存在、任务不存在）
+            - ✅ POST /api/requirements/:id/analyze - 提交分析任务
+            - ✅ GET /api/requirements/:id/analyze/result - 查询分析结果
+            - ✅ 异步任务状态流转（pending → processing → completed）
+            - ✅ 错误处理：404（需求不存在、任务不存在）
 
 4. **筛选功能测试**
-   - ✅ GET /api/requirements/status/:status - 按状态筛选
-   - ✅ GET /api/requirements/priority/:priority - 按优先级筛选
+            - ✅ GET /api/requirements/status/:status - 按状态筛选
+            - ✅ GET /api/requirements/priority/:priority - 按优先级筛选
 
 5. **响应格式验证**
-   - ✅ 统一响应格式（success, data, message, count）
-   - ✅ HTTP 状态码正确性
-   - ✅ 错误响应格式
+            - ✅ 统一响应格式（success, data, message, count）
+            - ✅ HTTP 状态码正确性
+            - ✅ 错误响应格式
 
 **测试方法**:
 - 使用 Node.js 原生 http 模块进行 HTTP 请求测试
@@ -228,15 +230,15 @@ registerAnalysisRoutes(apiRouter, manager, analysisTaskManager);
 
 **解决方案**:
 1. ✅ **改进启动脚本** (`start-dev.bat` 和 `start-dev.sh`)
-   - 增加等待时间（从3秒增加到5秒）
-   - 添加健康检查轮询（最多10次，每次1秒）
-   - 检查 `/health` 端点确认服务器就绪
-   - 显示启动状态和警告信息
+            - 增加等待时间（从3秒增加到5秒）
+            - 添加健康检查轮询（最多10次，每次1秒）
+            - 检查 `/health` 端点确认服务器就绪
+            - 显示启动状态和警告信息
 
 2. ✅ **增强服务器错误处理** (`backend/server.js`)
-   - 添加应用创建错误处理
-   - 添加端口占用错误处理
-   - 提供清晰的错误提示
+            - 添加应用创建错误处理
+            - 添加端口占用错误处理
+            - 提供清晰的错误提示
 
 **诊断步骤**:
 1. 检查后端服务器是否运行：
@@ -292,4 +294,5 @@ GET /api/requirements/:id/analyze/result
 6. **可扩展性**：可以轻松添加其他异步任务（如批量分析、导出等）
 7. **持久化**：分析结果保存到文件，服务器重启后仍可查询
 8. **模块化**：按功能分组，每个文件职责单一，便于团队协作
-9. **代码组织**：结构清晰，易于理解和导航
+
+````

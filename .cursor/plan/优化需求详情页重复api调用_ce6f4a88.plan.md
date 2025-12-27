@@ -357,8 +357,8 @@ const allProjects = new Set()
 
 1. **构建生产版本**：
    ```bash
-                  cd frontend
-                  npm run build
+                     cd frontend
+                     npm run build
    ```
 
 
@@ -366,10 +366,5 @@ const allProjects = new Set()
 
 2. **预览生产版本**：
    ```bash
-                  npm run preview
+                     npm run preview
    ```
-
-
-
-
-3. **验证 API 调用**：
