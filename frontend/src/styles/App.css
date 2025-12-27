@@ -1,6 +1,7 @@
-.ant-layout {
+/* 移除全局 min-height，由组件内联样式控制 */
+/* .ant-layout {
   min-height: 100vh;
-}
+} */
 
 .ant-layout-header {
   padding: 0;
@@ -14,5 +15,43 @@
 
 .ant-menu {
   border-right: none;
+}
+
+/* 需求列表页表格表头 sticky 定位 */
+.requirements-table-sticky-header .ant-table-thead > tr > th {
+  position: sticky;
+  top: 0; /* 相对于 Table 滚动容器，不是 ContentBox */
+  z-index: 9;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 确保表头行也有背景色 */
+.requirements-table-sticky-header .ant-table-thead > tr {
+  background: #fff;
+}
+
+/* 需求列表页表格分页器 sticky 定位 */
+/* 分页器在 .ant-table-wrapper 内部，紧跟在 .ant-table 后面 */
+.ant-table-wrapper:has(.requirements-table-sticky-header) .ant-pagination {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  background: #fff;
+  padding: 16px 0;
+  margin-top: 16px;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* 兼容性：如果浏览器不支持 :has()，使用更通用的选择器 */
+/* 通过父容器选择，需要给 Table 容器添加类名或使用更具体的选择器 */
+.requirements-table-container .ant-table-wrapper .ant-pagination {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  background: #fff;
+  padding: 16px 0;
+  margin-top: 16px;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
 }
 

@@ -269,16 +269,17 @@ function RequirementDetailPage() {
   const currentData = editData || requirement
 
   return (
-    <div>
-      <div style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 10,
-        background: '#fff',
-        padding: '16px 0',
-        marginBottom: '16px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+        <div style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          background: '#fff',
+          padding: '16px 0',
+          marginBottom: '16px',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+        }}>
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/requirements')}>
             返回列表
@@ -506,6 +507,7 @@ function RequirementDetailPage() {
           }])
         ]}
       />
+      </div>
     </div>
   )
 }

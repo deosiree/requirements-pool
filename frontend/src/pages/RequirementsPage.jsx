@@ -974,8 +974,18 @@ function RequirementsPage() {
   }
 
   return (
-    <div>
-      <div style={{ marginBottom: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* 按钮区域 - 固定，不滚动 */}
+      <div style={{
+        flexShrink: 0,
+        padding: '16px 0',
+        borderBottom: '1px solid #f0f0f0',
+        display: 'flex',
+        gap: '16px',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        background: '#fff',
+      }}>
         <Button
           icon={<SettingOutlined />}
           onClick={() => setColumnSettingsVisible(true)}
@@ -990,20 +1000,29 @@ function RequirementsPage() {
         </Button>
       </div>
 
-      <Table
-        columns={columns}
-        dataSource={sortedAndFilteredRequirements}
-        rowKey="id"
-        loading={loading}
-        scroll={{ x: 1200 }}
-        pagination={{
-          current: pagination.current,
-          pageSize: pagination.pageSize,
-          showSizeChanger: true,
-          showTotal: (total) => `共 ${total} 条需求`,
-          onChange: handlePageChange,
-        }}
-      />
+      {/* Table 容器 - 占据剩余空间 */}
+      <div className="requirements-table-container" style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+        {/* Table - 表头使用 sticky，Table 自己处理滚动 */}
+        <Table
+          className="requirements-table-sticky-header"
+          columns={columns}
+          dataSource={sortedAndFilteredRequirements}
+          rowKey="id"
+          loading={loading}
+          scroll={{
+            x: 1200,
+            y: 'calc(100vh - 64px - 48px - 65px - 64px - 32px)' 
+            // Header(64) + Content padding(48) + 按钮(65) + 分页器(64) + 间距(32)
+          }}
+          pagination={{
+            current: pagination.current,
+            pageSize: pagination.pageSize,
+            showSizeChanger: true,
+            showTotal: (total) => `共 ${total} 条需求`,
+            onChange: handlePageChange,
+          }}
+        />
+      </div>
 
       <Modal
         title="展示列设置"

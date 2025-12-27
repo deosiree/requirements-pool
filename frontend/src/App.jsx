@@ -12,17 +12,18 @@ const { Content } = Layout
 function App() {
   return (
     <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
-      <Layout style={{ minHeight: '100vh' }}>
+      <Layout style={{ height: '100vh', overflow: 'hidden' }}>
         <AppHeader />
-        <Layout>
+        <Layout style={{ height: 'calc(100vh - 64px)', display: 'flex', overflow: 'hidden' }}>
           <AppSider />
-          <Layout style={{ padding: '24px' }}>
+          <Layout style={{ flex: 1, height: '100%', overflow: 'hidden', padding: '24px' }}>
             <Content
               style={{
                 background: '#fff',
                 padding: 24,
                 margin: 0,
-                minHeight: 280,
+                height: '100%',
+                overflow: 'hidden',
                 borderRadius: '8px',
               }}
             >

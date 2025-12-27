@@ -34,7 +34,7 @@ function HomePage() {
   }
 
   return (
-    <div>
+    <div style={{ height: '100%', overflowY: 'auto' }}>
       <Title level={2}>欢迎使用需求缓冲池管理系统</Title>
       <p style={{ fontSize: '16px', color: '#666', marginBottom: '24px' }}>
         一个智能的需求管理工具，帮助你管理需求缓冲池，分析需求对项目的影响和优先级，辅助成长为架构师。

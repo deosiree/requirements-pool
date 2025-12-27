@@ -40,6 +40,8 @@ function AppSider() {
       width={200}
       style={{
         background: '#fff',
+        height: '100%',
+        overflowY: 'auto',
       }}
     >
       <Menu
