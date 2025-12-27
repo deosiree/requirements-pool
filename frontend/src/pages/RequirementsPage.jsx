@@ -561,12 +561,8 @@ function RequirementsPage() {
               onChange={(value) => setSearchFilters({ ...searchFilters, category: value })}
               style={{ width: '100%', marginTop: 4 }}
               allowClear
-            >
-              <Option value="all">全部分类</Option>
-              {categoryOptions.map(opt => (
-                <Option key={opt.value} value={opt.value}>{opt.label}</Option>
-              ))}
-            </Select>
+              options={[{ label: '全部分类', value: 'all' }, ...categoryOptions]}
+            />
           )}
         </div>
       ),
@@ -582,16 +578,13 @@ function RequirementsPage() {
               onChange={(value) => handleCellSave(record.id, 'category', value)}
               style={{ width: '100%' }}
               autoFocus
+              options={categoryOptions}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   handleCellCancel()
                 }
               }}
-            >
-              {categoryOptions.map(opt => (
-                <Option key={opt.value} value={opt.value}>{opt.label}</Option>
-              ))}
-            </Select>
+            />
           )
         }
         return (
@@ -703,16 +696,17 @@ function RequirementsPage() {
               onChange={(value) => setSearchFilters({ ...searchFilters, status: value })}
               style={{ width: '100%', marginTop: 4 }}
               allowClear
-            >
-              <Option value="all">全部状态</Option>
-              <Option value="待评估">待评估</Option>
-              <Option value="已评估">已评估</Option>
-              <Option value="规划中">规划中</Option>
-              <Option value="开发中">开发中</Option>
-              <Option value="测试中">测试中</Option>
-              <Option value="已完成">已完成</Option>
-              <Option value="已取消">已取消</Option>
-            </Select>
+              options={[
+                { label: '全部状态', value: 'all' },
+                { label: '待评估', value: '待评估' },
+                { label: '已评估', value: '已评估' },
+                { label: '规划中', value: '规划中' },
+                { label: '开发中', value: '开发中' },
+                { label: '测试中', value: '测试中' },
+                { label: '已完成', value: '已完成' },
+                { label: '已取消', value: '已取消' },
+              ]}
+            />
           )}
         </div>
       ),
@@ -728,20 +722,21 @@ function RequirementsPage() {
               onChange={(value) => handleCellSave(record.id, 'status', value)}
               style={{ width: '100%' }}
               autoFocus
+              options={[
+                { label: '待评估', value: '待评估' },
+                { label: '已评估', value: '已评估' },
+                { label: '规划中', value: '规划中' },
+                { label: '开发中', value: '开发中' },
+                { label: '测试中', value: '测试中' },
+                { label: '已完成', value: '已完成' },
+                { label: '已取消', value: '已取消' },
+              ]}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   handleCellCancel()
                 }
               }}
-            >
-              <Option value="待评估">待评估</Option>
-              <Option value="已评估">已评估</Option>
-              <Option value="规划中">规划中</Option>
-              <Option value="开发中">开发中</Option>
-              <Option value="测试中">测试中</Option>
-              <Option value="已完成">已完成</Option>
-              <Option value="已取消">已取消</Option>
-            </Select>
+            />
           )
         }
         return (
