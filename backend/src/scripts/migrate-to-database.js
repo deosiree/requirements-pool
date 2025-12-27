@@ -87,7 +87,8 @@ async function migrateToDatabase() {
 
     // 8. 验证数据完整性
     console.log('🔍 验证数据完整性...');
-    const loadedData = await dbAdapter.loadAll();
+    // 验证时需要读取 description，显式传入 true
+    const loadedData = await dbAdapter.loadAll(true);
     
     if (loadedData.requirements.length !== jsonData.requirements.length) {
       throw new Error(`数据数量不匹配：JSON ${jsonData.requirements.length} 条，数据库 ${loadedData.requirements.length} 条`);
@@ -161,6 +162,9 @@ if (require.main === module) {
 }
 
 module.exports = { migrateToDatabase };
+
+
+
 
 
 

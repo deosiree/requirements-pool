@@ -13,8 +13,6 @@ class RequirementsManager {
 
   // 添加新需求
   async addRequirement(requirement) {
-    const data = await this.storage.loadAll();
-    
     const newRequirement = {
       id: this.generateId(),
       title: requirement.title,
@@ -32,44 +30,61 @@ class RequirementsManager {
       notes: requirement.notes || ''
     };
 
-    data.requirements.push(newRequirement);
-    data.metadata.totalCount = data.requirements.length;
-    data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
-
-    await this.storage.saveAll(data);
-    
-    // 返回时确保 description 字段存在（从文件读取）
-    if (this.storage.readDescription) {
-      newRequirement.description = await this.storage.readDescription(newRequirement.id);
+    // 检测存储类型：如果支持 insert 方法，使用单条操作
+    if (this.storage.insert) {
+      // 数据库存储：使用单条插入
+      return await this.storage.insert(newRequirement);
+    } else {
+      // 文件存储：使用全量操作
+      const data = await this.storage.loadAll();
+      data.requirements.push(newRequirement);
+      data.metadata.totalCount = data.requirements.length;
+      data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      await this.storage.saveAll(data);
+      return newRequirement;
     }
-    
-    return newRequirement;
   }
 
   // 更新需求
   async updateRequirement(id, updates) {
-    const data = await this.storage.loadAll();
-    const index = data.requirements.findIndex(req => req.id === id);
-    
-    if (index === -1) {
-      throw new Error(`需求 ID ${id} 不存在`);
+    // 检测存储类型：如果支持 update 方法，使用单条操作
+    if (this.storage.update) {
+      // 数据库存储：使用单条更新
+      updates.updatedAt = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      return await this.storage.update(id, updates);
+    } else {
+      // 文件存储：使用全量操作
+      const data = await this.storage.loadAll();
+      const index = data.requirements.findIndex(req => req.id === id);
+      
+      if (index === -1) {
+        throw new Error(`需求 ID ${id} 不存在`);
+      }
+
+      data.requirements[index] = {
+        ...data.requirements[index],
+        ...updates,
+        updatedAt: dayjs().format('YYYY-MM-DD HH:mm:ss')
+      };
+
+      data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      await this.storage.saveAll(data);
+      return data.requirements[index];
     }
-
-    data.requirements[index] = {
-      ...data.requirements[index],
-      ...updates,
-      updatedAt: dayjs().format('YYYY-MM-DD HH:mm:ss')
-    };
-
-    data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    await this.storage.saveAll(data);
-    return data.requirements[index];
   }
 
   // 获取所有需求
   async getAllRequirements() {
-    const data = await this.storage.loadAll();
-    return data.requirements;
+    // 检测存储类型：如果支持 insert 方法，说明是数据库存储
+    if (this.storage.insert) {
+      // 数据库存储：不读取 description，提升列表查询性能
+      const data = await this.storage.loadAll(false);
+      return data.requirements;
+    } else {
+      // 文件存储：保持原有逻辑
+      const data = await this.storage.loadAll();
+      return data.requirements;
+    }
   }
 
   // 根据ID获取需求
@@ -128,24 +143,31 @@ class RequirementsManager {
 
   // 删除需求
   async deleteRequirement(id) {
-    const data = await this.storage.loadAll();
-    const index = data.requirements.findIndex(req => req.id === id);
-    
-    if (index === -1) {
-      throw new Error(`需求 ID ${id} 不存在`);
-    }
+    // 检测存储类型：如果支持 delete 方法，使用单条操作
+    if (this.storage.delete) {
+      // 数据库存储：使用单条删除
+      return await this.storage.delete(id);
+    } else {
+      // 文件存储：使用全量操作
+      const data = await this.storage.loadAll();
+      const index = data.requirements.findIndex(req => req.id === id);
+      
+      if (index === -1) {
+        throw new Error(`需求 ID ${id} 不存在`);
+      }
 
-    data.requirements.splice(index, 1);
-    data.metadata.totalCount = data.requirements.length;
-    data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
-    await this.storage.saveAll(data);
-    
-    // 删除对应的 Markdown 文件
-    if (this.storage.deleteDescription) {
-      await this.storage.deleteDescription(id);
+      data.requirements.splice(index, 1);
+      data.metadata.totalCount = data.requirements.length;
+      data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      await this.storage.saveAll(data);
+      
+      // 删除对应的 Markdown 文件
+      if (this.storage.deleteDescription) {
+        await this.storage.deleteDescription(id);
+      }
+      
+      return true;
     }
-    
-    return true;
   }
 }
 

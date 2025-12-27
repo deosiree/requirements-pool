@@ -61,18 +61,189 @@ class DatabaseStorageAdapter extends StorageInterface {
   }
 
   /**
-   * 加载所有需求数据
-   * 从数据库查询，并读取对应的 Markdown 文件内容
+   * 插入单条需求
+   * 使用事务确保数据库和文件的一致性
+   * @param {Object} requirement - 需求对象
+   * @returns {Promise<Object>} 插入的需求对象
    */
-  async loadAll() {
+  async insert(requirement) {
     if (!this.db) {
       await this.initialize();
     }
 
-    const stmt = this.db.prepare(`SELECT * FROM ${this.config.tableName} ORDER BY createdAt DESC`);
+    // 先执行数据库事务（有事务保证）
+    const transaction = this.db.transaction((req) => {
+      const descriptionPath = this.markdownManager.getDescriptionPath(req.id);
+      const insertStmt = this.db.prepare(`
+        INSERT INTO ${this.config.tableName} (
+          id, title, descriptionPath, category, priority, status, difficulty,
+          notes, impact, affectedProjects, dependencies, tags, createdAt, updatedAt
+        ) VALUES (
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        )
+      `);
+
+      insertStmt.run(
+        req.id,
+        req.title,
+        descriptionPath,
+        req.category || null,
+        req.priority || null,
+        req.status || null,
+        req.difficulty || null,
+        req.notes || null,
+        JSON.stringify(req.impact || {}),
+        JSON.stringify(req.affectedProjects || []),
+        JSON.stringify(req.dependencies || []),
+        JSON.stringify(req.tags || []),
+        req.createdAt,
+        req.updatedAt
+      );
+    });
+
+    try {
+      // 1. 先插入数据库
+      transaction(requirement);
+
+      // 2. 数据库成功后再写入文件
+      if (requirement.description) {
+        await this.markdownManager.writeDescription(requirement.id, requirement.description);
+      }
+
+      // 返回插入的需求对象
+      return {
+        ...requirement,
+        description: requirement.description || ''
+      };
+    } catch (error) {
+      // 如果文件写入失败，数据库事务已经提交，但这是可接受的
+      // 因为数据库记录已经存在，文件可以后续补充
+      // 如果数据库失败，事务会自动回滚
+      throw error;
+    }
+  }
+
+  /**
+   * 更新单条需求
+   * @param {string} id - 需求ID
+   * @param {Object} updates - 更新字段
+   * @returns {Promise<Object>} 更新后的需求对象
+   */
+  async update(id, updates) {
+    if (!this.db) {
+      await this.initialize();
+    }
+
+    // 先查询现有数据
+    const existing = await this.queryById(id);
+    if (!existing) {
+      throw new Error(`需求 ID ${id} 不存在`);
+    }
+
+    // 合并更新
+    const updated = {
+      ...existing,
+      ...updates,
+      updatedAt: updates.updatedAt || new Date().toISOString().replace('T', ' ').substring(0, 19)
+    };
+
+    // 先执行数据库事务
+    const transaction = this.db.transaction((req) => {
+      const descriptionPath = this.markdownManager.getDescriptionPath(req.id);
+      const updateStmt = this.db.prepare(`
+        UPDATE ${this.config.tableName} SET
+          title = ?,
+          descriptionPath = ?,
+          category = ?,
+          priority = ?,
+          status = ?,
+          difficulty = ?,
+          notes = ?,
+          impact = ?,
+          affectedProjects = ?,
+          dependencies = ?,
+          tags = ?,
+          updatedAt = ?
+        WHERE id = ?
+      `);
+
+      updateStmt.run(
+        req.title,
+        descriptionPath,
+        req.category || null,
+        req.priority || null,
+        req.status || null,
+        req.difficulty || null,
+        req.notes || null,
+        JSON.stringify(req.impact || {}),
+        JSON.stringify(req.affectedProjects || []),
+        JSON.stringify(req.dependencies || []),
+        JSON.stringify(req.tags || []),
+        req.updatedAt,
+        req.id
+      );
+    });
+
+    try {
+      // 1. 先更新数据库
+      transaction(updated);
+
+      // 2. 如果 description 有变化，更新文件
+      if (updates.hasOwnProperty('description') && updates.description !== existing.description) {
+        await this.markdownManager.writeDescription(id, updates.description || '');
+      }
+
+      return updated;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * 删除单条需求
+   * @param {string} id - 需求ID
+   * @returns {Promise<boolean>} 删除是否成功
+   */
+  async delete(id) {
+    if (!this.db) {
+      await this.initialize();
+    }
+
+    // 先检查是否存在
+    const existing = await this.queryById(id);
+    if (!existing) {
+      throw new Error(`需求 ID ${id} 不存在`);
+    }
+
+    // 先删除数据库记录
+    const deleteStmt = this.db.prepare(`DELETE FROM ${this.config.tableName} WHERE id = ?`);
+    deleteStmt.run(id);
+
+    // 然后删除文件（如果文件删除失败不影响数据库一致性）
+    try {
+      await this.markdownManager.deleteDescription(id);
+    } catch (error) {
+      // 文件删除失败不影响数据库操作，记录警告即可
+      console.warn(`删除 Markdown 文件失败 (${id}):`, error.message);
+    }
+
+    return true;
+  }
+
+  /**
+   * 加载所有需求数据
+   * 从数据库查询，并读取对应的 Markdown 文件内容
+   * @param {boolean} includeDescription - 是否读取 description 文件，默认 false
+   */
+  async loadAll(includeDescription = false) {
+    if (!this.db) {
+      await this.initialize();
+    }
+
+    const stmt = this.db.prepare(`SELECT * FROM ${this.config.tableName} ORDER BY updatedAt DESC`);
     const rows = stmt.all();
 
-    // 使用 Promise.all 并行读取所有文件的 description
+    // 根据 includeDescription 参数决定是否读取文件
     const requirements = await Promise.all(rows.map(async (row) => {
       const requirement = {
         id: row.id,
@@ -90,10 +261,15 @@ class DatabaseStorageAdapter extends StorageInterface {
         updatedAt: row.updatedAt
       };
 
-      // 从文件读取 description 内容（异步）
-      if (row.descriptionPath) {
-        requirement.description = await this.markdownManager.readDescription(row.id);
+      // 只在需要时从文件读取 description 内容
+      if (includeDescription) {
+        if (row.descriptionPath) {
+          requirement.description = await this.markdownManager.readDescription(row.id);
+        } else {
+          requirement.description = '';
+        }
       } else {
+        // 不读取文件，description 字段不设置或设为空字符串
         requirement.description = '';
       }
 
@@ -199,126 +375,85 @@ class DatabaseStorageAdapter extends StorageInterface {
   }
 
   /**
-   * 根据状态查询需求（使用索引优化）
+   * 通用查询方法（内部方法）
+   * @param {string} whereClause - WHERE 子句，如 "status = ?"
+   * @param {Array} params - 查询参数数组
+   * @param {boolean} includeDescription - 是否读取 description，默认 false
+   * @returns {Promise<Array>} 需求数组
    */
-  async queryByStatus(status) {
+  async _queryRequirements(whereClause, params, includeDescription = false) {
     if (!this.db) {
       await this.initialize();
     }
 
     const stmt = this.db.prepare(
-      `SELECT * FROM ${this.config.tableName} WHERE status = ? ORDER BY createdAt DESC`
+      `SELECT * FROM ${this.config.tableName} WHERE ${whereClause} ORDER BY updatedAt DESC`
     );
-    const rows = stmt.all(status);
+    const rows = stmt.all(...params);
 
-    return await Promise.all(rows.map(async (row) => {
-      const requirement = this._rowToRequirement(row);
-      if (row.descriptionPath) {
-        requirement.description = await this.markdownManager.readDescription(row.id);
-      } else {
+    if (includeDescription) {
+      return await Promise.all(rows.map(async (row) => {
+        const requirement = this._rowToRequirement(row);
+        if (row.descriptionPath) {
+          requirement.description = await this.markdownManager.readDescription(row.id);
+        } else {
+          requirement.description = '';
+        }
+        return requirement;
+      }));
+    } else {
+      // 不读取 description，直接返回
+      return rows.map(row => {
+        const requirement = this._rowToRequirement(row);
         requirement.description = '';
-      }
-      return requirement;
-    }));
+        return requirement;
+      });
+    }
+  }
+
+  /**
+   * 根据状态查询需求（使用索引优化）
+   * @param {string} status - 状态值
+   * @param {boolean} includeDescription - 是否读取 description，默认 false
+   */
+  async queryByStatus(status, includeDescription = false) {
+    return await this._queryRequirements('status = ?', [status], includeDescription);
   }
 
   /**
    * 根据优先级查询需求（使用索引优化）
+   * @param {string} priority - 优先级值
+   * @param {boolean} includeDescription - 是否读取 description，默认 false
    */
-  async queryByPriority(priority) {
-    if (!this.db) {
-      await this.initialize();
-    }
-
-    const stmt = this.db.prepare(
-      `SELECT * FROM ${this.config.tableName} WHERE priority = ? ORDER BY createdAt DESC`
-    );
-    const rows = stmt.all(priority);
-
-    return await Promise.all(rows.map(async (row) => {
-      const requirement = this._rowToRequirement(row);
-      if (row.descriptionPath) {
-        requirement.description = await this.markdownManager.readDescription(row.id);
-      } else {
-        requirement.description = '';
-      }
-      return requirement;
-    }));
+  async queryByPriority(priority, includeDescription = false) {
+    return await this._queryRequirements('priority = ?', [priority], includeDescription);
   }
 
   /**
    * 根据分类查询需求（使用索引优化）
+   * @param {string} category - 分类值
+   * @param {boolean} includeDescription - 是否读取 description，默认 false
    */
-  async queryByCategory(category) {
-    if (!this.db) {
-      await this.initialize();
-    }
-
-    const stmt = this.db.prepare(
-      `SELECT * FROM ${this.config.tableName} WHERE category = ? ORDER BY createdAt DESC`
-    );
-    const rows = stmt.all(category);
-
-    return await Promise.all(rows.map(async (row) => {
-      const requirement = this._rowToRequirement(row);
-      if (row.descriptionPath) {
-        requirement.description = await this.markdownManager.readDescription(row.id);
-      } else {
-        requirement.description = '';
-      }
-      return requirement;
-    }));
+  async queryByCategory(category, includeDescription = false) {
+    return await this._queryRequirements('category = ?', [category], includeDescription);
   }
 
   /**
    * 根据难易程度查询需求（使用索引优化）
+   * @param {string} difficulty - 难易程度值
+   * @param {boolean} includeDescription - 是否读取 description，默认 false
    */
-  async queryByDifficulty(difficulty) {
-    if (!this.db) {
-      await this.initialize();
-    }
-
-    const stmt = this.db.prepare(
-      `SELECT * FROM ${this.config.tableName} WHERE difficulty = ? ORDER BY createdAt DESC`
-    );
-    const rows = stmt.all(difficulty);
-
-    return await Promise.all(rows.map(async (row) => {
-      const requirement = this._rowToRequirement(row);
-      if (row.descriptionPath) {
-        requirement.description = await this.markdownManager.readDescription(row.id);
-      } else {
-        requirement.description = '';
-      }
-      return requirement;
-    }));
+  async queryByDifficulty(difficulty, includeDescription = false) {
+    return await this._queryRequirements('difficulty = ?', [difficulty], includeDescription);
   }
 
   /**
    * 根据 ID 查询单个需求（使用主键索引）
+   * 使用通用查询方法，总是读取 description（详情查询需要）
    */
   async queryById(id) {
-    if (!this.db) {
-      await this.initialize();
-    }
-
-    const stmt = this.db.prepare(
-      `SELECT * FROM ${this.config.tableName} WHERE id = ?`
-    );
-    const row = stmt.get(id);
-
-    if (!row) {
-      return null;
-    }
-
-    const requirement = this._rowToRequirement(row);
-    if (row.descriptionPath) {
-      requirement.description = await this.markdownManager.readDescription(row.id);
-    } else {
-      requirement.description = '';
-    }
-
-    return requirement;
+    const results = await this._queryRequirements('id = ?', [id], true);
+    return results.length > 0 ? results[0] : null;
   }
 
   /**
