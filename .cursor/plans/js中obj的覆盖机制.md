@@ -252,4 +252,162 @@ todos:
 ## 注意事项
 
 1. **事务一致性**：先操作数据库，成功后再操作文件，确保数据一致性
+
 2. **错误处理**：文件操作失败时，需要回滚数据库操作
+
+## 代码理解：update() 函数的合并逻辑
+
+### 问题：existing 和 updates 分别是什么？
+
+在 `DatabaseStorageAdapter.update()` 方法中，有两个关键对象：
+
+#### 1. `existing` - 数据库中的完整需求对象
+
+````javascript
+const existing = await this.queryById(id);
+// existing 包含需求的所有字段：
+{
+  id: '123',
+  title: '原始标题',
+  description: '原始描述',
+  category: '功能',
+  priority: '高',
+  status: '待评估',
+  difficulty: '中',
+  tags: ['标签1'],
+  affectedProjects: ['项目A'],
+  createdAt: '2024-01-01 12:00:00',
+  updatedAt: '2024-01-01 12:00:00',
+  // ... 所有其他字段
+}
+```
+
+#### 2. `updates` - 用户要更新的部分字段
+
+```javascript
+// 调用示例：只更新标题和状态
+await adapter.update('123', {
+  title: '新标题',
+  status: '进行中'
+});
+
+// updates 对象只有这两个字段：
+{
+  title: '新标题',
+  status: '进行中'
+}
+```
+
+### 为什么需要合并？
+
+因为 `updates` 只包含要更新的字段，不包含所有字段。如果直接用 `updates` 更新数据库，其他字段会丢失。
+
+### 如何保证使用更新后的值？
+
+使用 JavaScript 对象展开运算符（Spread Operator）的覆盖机制：
+
+```javascript
+const updated = {
+  ...existing,    // 第1步：先展开 existing 的所有属性
+  ...updates,     // 第2步：再展开 updates，覆盖相同的属性
+  updatedAt: ...  // 第3步：最后设置 updatedAt（优先级最高）
+};
+```
+
+**覆盖规则：后面的对象会覆盖前面对象中相同的属性**
+
+### 完整示例
+
+```javascript
+// 假设数据库中有这样一条需求：
+const existing = {
+  id: '123',
+  title: '实现用户登录功能',
+  description: '需要实现登录页面',
+  category: '功能',
+  priority: '高',
+  status: '待评估',
+  difficulty: '中',
+  tags: ['前端', '后端'],
+  createdAt: '2024-01-01 12:00:00',
+  updatedAt: '2024-01-01 12:00:00'
+};
+
+// 用户只想更新标题和状态：
+const updates = {
+  title: '实现用户登录和注册功能',  // 更新标题
+  status: '进行中'                  // 更新状态
+};
+
+// 合并过程：
+const updated = {
+  ...existing,  // 先展开所有原有字段
+  ...updates,   // 再覆盖要更新的字段
+  updatedAt: '2024-01-02 10:00:00'  // 最后更新时间
+};
+
+// 最终结果：
+{
+  id: '123',                                    // 来自 existing
+  title: '实现用户登录和注册功能',              // 来自 updates（覆盖了）
+  description: '需要实现登录页面',              // 来自 existing（未更新）
+  category: '功能',                            // 来自 existing（未更新）
+  priority: '高',                              // 来自 existing（未更新）
+  status: '进行中',                            // 来自 updates（覆盖了）
+  difficulty: '中',                            // 来自 existing（未更新）
+  tags: ['前端', '后端'],                      // 来自 existing（未更新）
+  createdAt: '2024-01-01 12:00:00',            // 来自 existing（未更新）
+  updatedAt: '2024-01-02 10:00:00'            // 新生成的更新时间
+}
+```
+
+### 可视化理解
+
+```
+existing (完整对象)          updates (部分字段)          updated (合并结果)
+┌─────────────────┐         ┌──────────────┐          ┌─────────────────┐
+│ id: '123'       │         │ title: '新'  │          │ id: '123'       │ ← existing
+│ title: '原始'   │  +      │ status: '中' │   =      │ title: '新'     │ ← updates 覆盖
+│ status: '待评估'│         └──────────────┘          │ status: '中'    │ ← updates 覆盖
+│ priority: '高'  │                                  │ priority: '高'   │ ← existing
+│ ...其他字段...  │                                  │ ...其他字段...  │ ← existing
+└─────────────────┘                                  └─────────────────┘
+```
+
+### 关键点总结
+
+1. **`existing`** = 数据库中的完整需求对象（所有字段）
+2. **`updates`** = 用户要更新的部分字段（可能只有 1-2 个字段）
+3. **合并逻辑** = `...existing` 先展开所有字段，`...updates` 再覆盖相同字段
+4. **覆盖规则** = 后面的对象会覆盖前面对象中相同的属性
+5. **未更新的字段** = 如果 `updates` 中没有某个字段，就保留 `existing` 中的原值
+
+### 实际调用示例
+
+```javascript
+// 场景1：只更新标题
+await adapter.update('123', { title: '新标题' });
+// updates = { title: '新标题' }
+// 其他字段（status, priority 等）都保留原值
+
+// 场景2：更新多个字段
+await adapter.update('123', { 
+  title: '新标题', 
+  status: '进行中',
+  priority: '中'
+});
+// updates = { title: '新标题', status: '进行中', priority: '中' }
+// 这三个字段被更新，其他字段保留原值
+
+// 场景3：只更新状态
+await adapter.update('123', { status: '已完成' });
+// updates = { status: '已完成' }
+// 只有 status 被更新，其他所有字段保留原值
+```
+
+### 设计优势
+
+- ✅ **支持部分更新**：不需要传入所有字段
+- ✅ **保留未更新字段**：不会丢失数据
+
+````
