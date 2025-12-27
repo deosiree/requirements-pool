@@ -125,61 +125,41 @@ function RequirementDetailPage() {
     }
   }, [editData, editForm])
 
-  // 加载历史标签用于下拉选择
+  // ✅ 合并加载：一次性获取所有需求，提取 tags、categories、projects
+  // 注意：React.StrictMode 的双重渲染只在开发环境存在，生产环境会自动优化，无需特殊处理
   useEffect(() => {
-    const loadTagOptions = async () => {
+    const loadAllOptions = async () => {
       try {
         const { data } = await requirementsAPI.getAll()
         const allTags = new Set()
-          ; (data || []).forEach((req) => {
-            ; (req.tags || []).forEach((t) => allTags.add(t))
-          })
-        setTagOptions(Array.from(allTags).map((t) => ({ label: t, value: t })))
-      } catch {
-        // 忽略错误，保持下拉为空即可
-      }
-    }
-    loadTagOptions()
-  }, [])
-
-  // 加载历史分类用于下拉选择
-  useEffect(() => {
-    const loadCategoryOptions = async () => {
-      try {
-        const { data } = await requirementsAPI.getAll()
         const allCategories = new Set(['功能']) // 默认包含"功能"
-          ; (data || []).forEach((req) => {
-            if (req.category) {
-              allCategories.add(req.category)
-            }
-          })
-        setCategoryOptions(Array.from(allCategories).map((c) => ({ label: c, value: c })))
-      } catch {
-        // 忽略错误，保持默认选项即可
-      }
-    }
-    loadCategoryOptions()
-  }, [])
-
-  // 加载历史影响项目用于下拉选择
-  useEffect(() => {
-    const loadProjectOptions = async () => {
-      try {
-        const { data } = await requirementsAPI.getAll()
         const allProjects = new Set()
-        ; (data || []).forEach((req) => {
+        
+        ;(data || []).forEach((req) => {
+          // 提取 tags
+          ;(req.tags || []).forEach((t) => allTags.add(t))
+          
+          // 提取 categories
+          if (req.category) {
+            allCategories.add(req.category)
+          }
+          
+          // 提取 projects
           if (Array.isArray(req.affectedProjects)) {
             req.affectedProjects.forEach((p) => {
               if (p) allProjects.add(p)
             })
           }
         })
+        
+        setTagOptions(Array.from(allTags).map((t) => ({ label: t, value: t })))
+        setCategoryOptions(Array.from(allCategories).map((c) => ({ label: c, value: c })))
         setProjectOptions(Array.from(allProjects).map((p) => ({ label: p, value: p })))
       } catch {
-        // 忽略错误，保持下拉为空即可
+        // 忽略错误，保持默认选项即可
       }
     }
-    loadProjectOptions()
+    loadAllOptions()
   }, [])
 
   const handleAnalyze = async () => {
