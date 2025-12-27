@@ -1,6 +1,6 @@
 import MDEditor from '@uiw/react-md-editor'
 import '@uiw/react-md-editor/markdown-editor.css'
-import ReactMarkdown from 'react-markdown'
+
 
 /**
  * Markdown 编辑器组件
@@ -23,8 +23,8 @@ function MarkdownEditor({ value, onChange, mode = 'edit' }) {
 
   // 查看模式（只读）
   return (
-    <div style={{ padding: '16px', border: '1px solid #d9d9d9', borderRadius: '4px', minHeight: '100px' }}>
-      <ReactMarkdown>{value || ''}</ReactMarkdown>
+    <div data-color-mode="light" style={{ padding: '16px', border: '1px solid #d9d9d9', borderRadius: '4px', minHeight: '100px' }}>
+      <MDEditor.Markdown source={value || ''} style={{ whiteSpace: 'pre-wrap' }} />
     </div>
   )
 }

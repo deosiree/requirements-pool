@@ -134,66 +134,78 @@ class DatabaseStorageAdapter extends StorageInterface {
       await this.initialize();
     }
 
-    // 先查询现有数据
-    const existing = await this.queryById(id);
-    if (!existing) {
+    // ✅ 优化：只检查需求是否存在（只查询 id，不读取完整数据）
+    const checkStmt = this.db.prepare(`SELECT id FROM ${this.config.tableName} WHERE id = ?`);
+    const exists = checkStmt.get(id);
+    if (!exists) {
       throw new Error(`需求 ID ${id} 不存在`);
     }
 
-    // 合并更新
-    const updated = {
-      ...existing,
-      ...updates,
-      updatedAt: updates.updatedAt || new Date().toISOString().replace('T', ' ').substring(0, 19)
-    };
+    // ✅ 优化：只在需要时读取 description（如果 updates 中有 description 字段）
+    let descriptionChanged = false;
+    let existingDescription = '';
+    
+    if (updates.hasOwnProperty('description')) {
+      // 只读取 description，不读取其他字段
+      existingDescription = await this.markdownManager.readDescription(id);
+      descriptionChanged = updates.description !== existingDescription;
+    }
 
+    // ✅ 优化：直接更新数据库，不读取完整数据
+    const updatedAt = updates.updatedAt || new Date().toISOString().replace('T', ' ').substring(0, 19);
+    
     // 先执行数据库事务
     const transaction = this.db.transaction((req) => {
       const descriptionPath = this.markdownManager.getDescriptionPath(req.id);
       const updateStmt = this.db.prepare(`
         UPDATE ${this.config.tableName} SET
-          title = ?,
+          title = COALESCE(?, title),
           descriptionPath = ?,
-          category = ?,
-          priority = ?,
-          status = ?,
-          difficulty = ?,
-          notes = ?,
-          impact = ?,
-          affectedProjects = ?,
-          dependencies = ?,
-          tags = ?,
+          category = COALESCE(?, category),
+          priority = COALESCE(?, priority),
+          status = COALESCE(?, status),
+          difficulty = COALESCE(?, difficulty),
+          notes = COALESCE(?, notes),
+          impact = COALESCE(?, impact),
+          affectedProjects = COALESCE(?, affectedProjects),
+          dependencies = COALESCE(?, dependencies),
+          tags = COALESCE(?, tags),
           updatedAt = ?
         WHERE id = ?
       `);
 
       updateStmt.run(
-        req.title,
+        updates.title || null,
         descriptionPath,
-        req.category || null,
-        req.priority || null,
-        req.status || null,
-        req.difficulty || null,
-        req.notes || null,
-        JSON.stringify(req.impact || {}),
-        JSON.stringify(req.affectedProjects || []),
-        JSON.stringify(req.dependencies || []),
-        JSON.stringify(req.tags || []),
-        req.updatedAt,
+        updates.category || null,
+        updates.priority || null,
+        updates.status || null,
+        updates.difficulty || null,
+        updates.notes || null,
+        updates.impact ? JSON.stringify(updates.impact) : null,
+        updates.affectedProjects ? JSON.stringify(updates.affectedProjects) : null,
+        updates.dependencies ? JSON.stringify(updates.dependencies) : null,
+        updates.tags ? JSON.stringify(updates.tags) : null,
+        updatedAt,
         req.id
       );
     });
 
     try {
       // 1. 先更新数据库
-      transaction(updated);
+      transaction({ id, updates });
 
       // 2. 如果 description 有变化，更新文件
-      if (updates.hasOwnProperty('description') && updates.description !== existing.description) {
+      if (descriptionChanged) {
         await this.markdownManager.writeDescription(id, updates.description || '');
       }
 
-      return updated;
+      // ✅ 优化：只返回更新后的字段，不返回完整的对象（避免序列化大对象和循环引用）
+      return {
+        id,
+        ...updates,
+        updatedAt
+      };
     } catch (error) {
       throw error;
     }

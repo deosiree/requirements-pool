@@ -15,7 +15,6 @@ import {
   Select,
 } from 'antd'
 
-const { Option } = Select
 import {
   ArrowLeftOutlined,
   EditOutlined,
@@ -25,8 +24,11 @@ import {
 import { requirementsAPI } from '../services/api'
 import AnalysisView from '../components/AnalysisView'
 import MarkdownEditor from '../components/MarkdownEditor'
-import ReactMarkdown from 'react-markdown'
 import dayjs from 'dayjs'
+import { formatRequirementData, formatSubmitData } from '../utils/formatData'
+import { updateOptionsFromRequirement } from '../utils/updateOptions'
+import { useMarkdownTOC } from '../hooks/useMarkdownTOC'
+import { Anchor } from 'antd' // 使用 Antd Anchor 组件来实现平滑滚动和高亮
 
 // 优先级选项
 const priorityOptions = [
@@ -41,6 +43,19 @@ const difficultyOptions = [
   { label: '中', value: '中' },
   { label: '低', value: '低' },
 ]
+
+// 状态选项
+const statusOptions = [
+  { label: '待评估', value: '待评估' },
+  { label: '已评估', value: '已评估' },
+  { label: '规划中', value: '规划中' },
+  { label: '开发中', value: '开发中' },
+  { label: '测试中', value: '测试中' },
+  { label: '已完成', value: '已完成' },
+  { label: '已取消', value: '已取消' },
+]
+
+
 
 function RequirementDetailPage() {
   const { id } = useParams()
@@ -80,14 +95,14 @@ function RequirementDetailPage() {
   // 初始化 editData：添加模式
   useEffect(() => {
     if (isAddMode) {
-      const defaultData = {
+      const defaultData = formatRequirementData({}, {
         category: ['功能'], // tags 模式需要数组
         priority: '中',
         difficulty: '中',
         status: '待评估',
         tags: [],
         affectedProjects: []
-      }
+      })
       setEditData(defaultData)
       editForm.setFieldsValue(defaultData)
     }
@@ -97,29 +112,18 @@ function RequirementDetailPage() {
   useEffect(() => {
     if (isEdit && requirement && !editData) {
       // 只有当 editData 为空时才设置，避免保存后重新进入编辑态
-      const formData = {
-        ...requirement,
-        // category 在 tags 模式下需要是数组
-        category: Array.isArray(requirement.category)
-          ? requirement.category
-          : requirement.category
-            ? [requirement.category]
-            : ['功能'],
-        tags: Array.isArray(requirement.tags)
-          ? requirement.tags
-          : requirement.tags
-            ? [requirement.tags]
-            : [],
-        affectedProjects: Array.isArray(requirement.affectedProjects)
-          ? requirement.affectedProjects
-          : requirement.affectedProjects
-            ? [requirement.affectedProjects]
-            : [],
-      }
+      const formData = formatRequirementData(requirement)
       setEditData(formData)
       editForm.setFieldsValue(formData)
     }
   }, [isEdit, requirement, editForm, editData])
+
+  // ✅ 当 editData 变化时，同步更新表单值（替代 initialValues）
+  useEffect(() => {
+    if (editData) {
+      editForm.setFieldsValue(editData)
+    }
+  }, [editData, editForm])
 
   // 加载历史标签用于下拉选择
   useEffect(() => {
@@ -195,43 +199,7 @@ function RequirementDetailPage() {
   const handleSubmit = async (values) => {
     setSaving(true)
     try {
-      // 处理分类（tags 模式可能返回数组，取第一个）
-      const category = Array.isArray(values.category)
-        ? values.category[0] || values.category
-        : values.category
-
-      // 处理影响项目（已经是数组格式）
-      const affectedProjects = Array.isArray(values.affectedProjects)
-        ? values.affectedProjects.filter(p => p)
-        : values.affectedProjects
-          ? [values.affectedProjects]
-          : []
-
-      // 处理标签
-      let tags = Array.isArray(values.tags)
-        ? values.tags
-        : values.tags
-          ? [values.tags]
-          : []
-
-      // 自动将影响项目名称添加为标签（如果还没有的话）
-      affectedProjects.forEach(project => {
-        if (project && !tags.includes(project)) {
-          tags.push(project)
-        }
-      })
-
-      const payload = {
-        ...values,
-        category: category,
-        tags: tags,
-        affectedProjects: affectedProjects,
-      }
-
-      // 如果分类不在选项中，添加到选项列表
-      if (payload.category && !categoryOptions.some(opt => opt.value === payload.category)) {
-        setCategoryOptions([...categoryOptions, { label: payload.category, value: payload.category }])
-      }
+      const payload = formatSubmitData(values)
 
       if (isAddMode) {
         // 添加模式
@@ -249,26 +217,15 @@ function RequirementDetailPage() {
         navigate(`/requirements/${id}`, { replace: true })
       }
 
-      // 重新加载分类选项，确保获取所有最新分类
-      const { data } = await requirementsAPI.getAll()
-      const allCategories = new Set(['功能'])
-        ; (data || []).forEach((req) => {
-          if (req.category) {
-            allCategories.add(req.category)
-          }
-        })
-      setCategoryOptions(Array.from(allCategories).map((c) => ({ label: c, value: c })))
-
-      // 重新加载项目选项，确保获取所有最新项目
-      const allProjects = new Set()
-      ; (data || []).forEach((req) => {
-        if (Array.isArray(req.affectedProjects)) {
-          req.affectedProjects.forEach((p) => {
-            if (p) allProjects.add(p)
-          })
-        }
+      // 增量更新选项列表（不重新加载所有数据，性能优化）
+      const updatedOptions = updateOptionsFromRequirement(payload, {
+        categoryOptions,
+        tagOptions,
+        projectOptions
       })
-      setProjectOptions(Array.from(allProjects).map((p) => ({ label: p, value: p })))
+      setCategoryOptions(updatedOptions.categoryOptions)
+      setTagOptions(updatedOptions.tagOptions)
+      setProjectOptions(updatedOptions.projectOptions)
     } catch (error) {
       message.error(isAddMode ? '添加需求失败：' + (error.response?.data?.error || error.message) : '更新失败')
     } finally {
@@ -280,19 +237,7 @@ function RequirementDetailPage() {
     setEditData(null)
     // 如果是编辑模式，重置表单为原始值
     if (!isAddMode && requirement) {
-      editForm.setFieldsValue({
-        ...requirement,
-        tags: Array.isArray(requirement.tags)
-          ? requirement.tags
-          : requirement.tags
-            ? [requirement.tags]
-            : [],
-        affectedProjects: Array.isArray(requirement.affectedProjects)
-          ? requirement.affectedProjects
-          : requirement.affectedProjects
-            ? [requirement.affectedProjects]
-            : [],
-      })
+      editForm.setFieldsValue(formatRequirementData(requirement))
     } else if (isAddMode) {
       // 添加模式取消，返回列表页
       navigate('/requirements')
@@ -370,25 +315,7 @@ function RequirementDetailPage() {
           )}
           {!editData && !isAddMode && (
             <Button icon={<EditOutlined />} onClick={() => {
-              const formData = {
-                ...requirement,
-                // category 在 tags 模式下需要是数组
-                category: Array.isArray(requirement.category)
-                  ? requirement.category
-                  : requirement.category
-                    ? [requirement.category]
-                    : ['功能'],
-                tags: Array.isArray(requirement.tags)
-                  ? requirement.tags
-                  : requirement.tags
-                    ? [requirement.tags]
-                    : [],
-                affectedProjects: Array.isArray(requirement.affectedProjects)
-                  ? requirement.affectedProjects
-                  : requirement.affectedProjects
-                    ? [requirement.affectedProjects]
-                    : [],
-              }
+              const formData = formatRequirementData(requirement)
               setEditData(formData)
               editForm.setFieldsValue(formData)
             }}>
@@ -427,7 +354,8 @@ function RequirementDetailPage() {
                   form={editForm}
                   layout="vertical"
                   onFinish={handleSubmit}
-                  initialValues={editData}
+                  // ✅ 移除 initialValues，避免 Form 内部比较时检测到循环引用
+                  // 表单值通过 setFieldsValue 设置，见 useEffect
                 >
                   {!isAddMode && requirement && (
                     <>
@@ -447,16 +375,15 @@ function RequirementDetailPage() {
                     <Input placeholder="请输入需求标题" />
                   </Form.Item>
 
-                  <Form.Item name="description" label="需求描述">
-                    <Form.Item noStyle shouldUpdate={(prevValues, currentValues) => prevValues.description !== currentValues.description}>
-                      {({ getFieldValue, setFieldValue }) => (
-                        <MarkdownEditor
-                          value={getFieldValue('description') || ''}
-                          onChange={(value) => setFieldValue('description', value)}
-                          mode="edit"
-                        />
-                      )}
-                    </Form.Item>
+                  <Form.Item 
+                    name="description" 
+                    label="需求描述"
+                    getValueFromEvent={(value) => {
+                      // ✅ 确保 value 是字符串，避免循环引用
+                      return typeof value === 'string' ? value : String(value || '')
+                    }}
+                  >
+                    <MarkdownEditor mode="edit" />
                   </Form.Item>
 
                   <Form.Item name="category" label={isAddMode ? '需求分类' : '分类'} rules={[{ required: true, message: '请选择或输入分类' }]}>
@@ -474,15 +401,7 @@ function RequirementDetailPage() {
 
                   {!isAddMode && (
                     <Form.Item name="status" label="状态" rules={[{ required: true }]}>
-                      <Select>
-                        <Option value="待评估">待评估</Option>
-                        <Option value="已评估">已评估</Option>
-                        <Option value="规划中">规划中</Option>
-                        <Option value="开发中">开发中</Option>
-                        <Option value="测试中">测试中</Option>
-                        <Option value="已完成">已完成</Option>
-                        <Option value="已取消">已取消</Option>
-                      </Select>
+                      <Select options={statusOptions} />
                     </Form.Item>
                   )}
 
@@ -566,13 +485,10 @@ function RequirementDetailPage() {
                         ) : '-'}
                       </Descriptions.Item>
                       <Descriptions.Item label="需求描述" span={2}>
-                        <div style={{ padding: '16px', border: '1px solid #f0f0f0', borderRadius: '4px', minHeight: '100px' }}>
-                          {requirement.description ? (
-                            <ReactMarkdown>{requirement.description}</ReactMarkdown>
-                          ) : (
-                            <span style={{ color: '#999' }}>-</span>
-                          )}
-                        </div>
+                        <MarkdownEditor 
+                          value={requirement.description} 
+                          mode="view"
+                        />
                       </Descriptions.Item>
                       {requirement.notes && (
                         <Descriptions.Item label="备注" span={2}>
