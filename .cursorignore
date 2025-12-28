@@ -1,0 +1,12 @@
+# # 排除 Markdown 文件（计划文件、文档等）
+# *.md
+# *.plan.md
+
+# 快照文件和中间件文件
+*.snapshot
+*.snapshot.md
+*.tmp.*.md
+
+# 备份文件
+*.backup.*
+*.backup

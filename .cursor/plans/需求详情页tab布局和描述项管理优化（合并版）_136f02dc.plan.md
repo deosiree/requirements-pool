@@ -4,125 +4,146 @@ overview: 合并两个计划：采用懒加载版的文件路径存储方案，�
 todos:
   - id: extend-markdown-file-manager
     content: 扩展MarkdownFileManager：实现单个描述项文件的读写删除方法（readDescriptionItem、writeDescriptionItem、deleteDescriptionItem、getDescriptionItemPath）
-    status: in_progress
+    status: completed
   - id: test-markdown-file-manager
     content: 测试验证MarkdownFileManager扩展：创建测试文件，测试单个描述项文件的读写删除、文件路径生成、并发读写安全性
-    status: pending
+    status: completed
     dependencies:
       - extend-markdown-file-manager
   - id: extend-database-structure
     content: 修改数据库结构：在initialize()方法中添加descriptionItems字段（TEXT类型，允许NULL），使用ALTER TABLE语句，保持descriptionPath字段用于向后兼容
-    status: pending
+    status: completed
   - id: test-database-structure
     content: 测试验证数据库结构扩展：测试数据库迁移、向后兼容性（旧数据仍能正常读取）、新字段默认值处理
-    status: pending
+    status: completed
     dependencies:
       - extend-database-structure
   - id: update-storage-logic
     content: 更新存储逻辑：修改insert/update/queryById支持描述项元数据和文件管理，insert创建多个描述项文件，update支持描述项增删改，queryById只返回元数据不读取文件内容
-    status: pending
+    status: completed
     dependencies:
       - extend-markdown-file-manager
       - extend-database-structure
   - id: test-storage-logic
     content: 测试验证存储逻辑更新：测试insert创建多个描述项、update修改描述项、queryById返回元数据、向后兼容（旧数据自动转换）
-    status: pending
+    status: completed
     dependencies:
       - update-storage-logic
   - id: implement-lazy-api
     content: 实现懒加载API：GET/PUT/POST/DELETE /api/requirements/:id/descriptions/:descId，支持描述项内容的增删改查
-    status: pending
+    status: completed
     dependencies:
       - update-storage-logic
+  - id: implement-metadata-api
+    content: 实现描述项元数据API：GET /api/requirements/:id/descriptions/:descId/metadata，只返回元数据（id、title、filePath），不读取文件内容，用于同步元数据更新场景
+    status: completed
+    dependencies:
+      - implement-lazy-api
   - id: test-lazy-api
     content: 测试验证懒加载API：测试GET/PUT/POST/DELETE接口、错误处理（不存在的需求ID、描述项ID）、边界情况（删除最后一个描述项）
-    status: pending
+    status: completed
     dependencies:
       - implement-lazy-api
+  - id: test-metadata-api
+    content: 测试验证元数据API：测试GET /api/requirements/:id/descriptions/:descId/metadata接口，验证只返回元数据不包含content，验证元数据更新后能正确获取
+    status: completed
+    dependencies:
+      - implement-metadata-api
+  - id: implement-update-metadata-api
+    content: 实现更新描述项元数据API：PUT /api/requirements/:id/descriptions/:descId/metadata，只更新元数据（title等），不更新文件内容，用于标题编辑等场景
+    status: completed
+    dependencies:
+      - implement-metadata-api
+  - id: test-update-metadata-api
+    content: 测试验证更新元数据API：测试PUT /api/requirements/:id/descriptions/:descId/metadata接口，验证只更新元数据不更新文件内容，验证updateDescriptionContent复用updateDescriptionMetadata
+    status: completed
+    dependencies:
+      - implement-update-metadata-api
   - id: implement-frontend-api
-    content: 实现前端API服务：getDescriptionContent、updateDescriptionContent、createDescriptionItem、deleteDescriptionItem方法
-    status: pending
+    content: 实现前端API服务：getDescriptionContent、getDescriptionMetadata、updateDescriptionMetadata、updateDescriptionContent、createDescriptionItem、deleteDescriptionItem方法
+    status: completed
     dependencies:
       - implement-lazy-api
+      - implement-metadata-api
   - id: test-frontend-api
     content: 测试验证前端API服务：测试API方法调用、错误处理、网络请求失败处理
-    status: pending
+    status: completed
     dependencies:
       - implement-frontend-api
   - id: implement-cache-mechanism
     content: 实现前端缓存机制：使用useState创建contentCache（Map）和loadingItems（Set），实现loadDescriptionContent和clearContentCache方法
-    status: pending
+    status: completed
     dependencies:
       - implement-frontend-api
   - id: test-cache-mechanism
     content: 测试验证前端缓存机制：测试首次加载、缓存命中、缓存未命中、加载状态管理、组件卸载清除缓存
-    status: pending
+    status: completed
     dependencies:
       - implement-cache-mechanism
   - id: adjust-tab-layout
     content: 调整Tab布局：重构布局结构（按钮栏sticky → Tabs不滚动 → tab内容可滚动），使用flex布局实现
-    status: pending
+    status: completed
   - id: test-tab-layout
     content: 测试验证Tab布局调整：视觉测试（Tabs不滚动）、功能测试（内容可滚动）、响应式测试、交互测试
-    status: pending
+    status: completed
     dependencies:
       - adjust-tab-layout
   - id: restructure-tabs
     content: 重构Tab结构：将基本信息提取为独立tab，创建三个tab（需求详情、基本信息、分析报告），默认激活需求详情
-    status: pending
+    status: completed
     dependencies:
       - adjust-tab-layout
   - id: test-tab-structure
     content: 测试验证Tab结构调整：测试三个tab正常显示和切换、默认激活状态、编辑态和浏览态下的tab显示
-    status: pending
+    status: completed
     dependencies:
       - restructure-tabs
   - id: extract-description-component
     content: 提取描述项组件：创建DescriptionItem.jsx，支持加载状态、懒加载内容、标题编辑、折叠/展开、删除操作
-    status: pending
+    status: completed
     dependencies:
       - implement-cache-mechanism
   - id: test-description-component
     content: 测试验证描述项组件：测试组件渲染、标题编辑、折叠/展开、删除操作、加载状态显示
-    status: pending
+    status: completed
     dependencies:
       - extract-description-component
   - id: implement-description-management
     content: 实现描述项管理UI：添加状态管理、实现描述项列表渲染、实现新增/删除/编辑操作、实现表单集成
-    status: pending
+    status: completed
     dependencies:
       - extract-description-component
       - restructure-tabs
   - id: test-description-management
     content: 测试验证描述项管理UI：测试初始加载、展开懒加载、新增/删除描述项、标题/内容编辑、表单提交
-    status: pending
+    status: completed
     dependencies:
       - implement-description-management
   - id: update-format-data
     content: 更新数据格式化逻辑：修改formatRequirementData和formatSubmitData支持descriptionItems，保持向后兼容
-    status: pending
+    status: completed
     dependencies:
       - update-storage-logic
   - id: test-format-data
     content: 测试验证数据格式化更新：测试新数据格式、旧数据兼容、空数据处理、数据提交格式
-    status: pending
+    status: completed
     dependencies:
       - update-format-data
   - id: integration-test-backend
     content: 后端集成测试：测试完整流程（创建→查询→懒加载→更新→删除）、向后兼容、性能测试
-    status: pending
+    status: completed
     dependencies:
       - test-lazy-api
       - test-storage-logic
   - id: integration-test-frontend
     content: 前端集成测试：测试完整流程（加载→展开懒加载→编辑→保存→验证缓存）、用户体验、错误处理
-    status: pending
+    status: completed
     dependencies:
       - test-description-management
       - test-cache-mechanism
   - id: performance-optimization
     content: 性能优化和用户体验优化：使用React.memo/useCallback/useMemo优化组件，添加加载状态、空状态提示、优化动画效果
-    status: pending
+    status: completed
     dependencies:
       - integration-test-frontend
 ---
@@ -160,10 +181,12 @@ todos:
 ### API设计
 
 1. **GET /api/requirements/:id**：获取需求详情（只返回元数据）
-2. **GET /api/requirements/:id/descriptions/:descId**：懒加载单个描述项内容
-3. **PUT /api/requirements/:id/descriptions/:descId**：更新单个描述项内容
-4. **POST /api/requirements/:id/descriptions**：新增描述项
-5. **DELETE /api/requirements/:id/descriptions/:descId**：删除描述项
+2. **GET /api/requirements/:id/descriptions/:descId**：懒加载单个描述项内容（包含content）
+3. **GET /api/requirements/:id/descriptions/:descId/metadata**：获取描述项元数据（不包含content，用于同步元数据更新）
+4. **PUT /api/requirements/:id/descriptions/:descId**：更新单个描述项内容（包含content）
+5. **PUT /api/requirements/:id/descriptions/:descId/metadata**：更新描述项元数据（只更新title等元数据，不更新文件内容）
+6. **POST /api/requirements/:id/descriptions**：新增描述项
+7. **DELETE /api/requirements/:id/descriptions/:descId**：删除描述项
 
 ## 实现步骤（从影响范围小到大）
 
@@ -253,12 +276,24 @@ todos:
 
 #### 4.1 实现懒加载API：描述项内容操作
 
-**文件**：[backend/src/api/requirements.js](backend/src/api/requirements.js)**实现**：
+**文件**：[backend/src/api/requirements.js](backend/src/api/requirements.js)和[backend/src/requirementsManager.js](backend/src/requirementsManager.js)**实现**：
 
-- `GET /api/requirements/:id/descriptions/:descId`：获取单个描述项内容
-- `PUT /api/requirements/:id/descriptions/:descId`：更新单个描述项内容
+- `GET /api/requirements/:id/descriptions/:descId`：获取单个描述项内容（包含content）
+- `GET /api/requirements/:id/descriptions/:descId/metadata`：获取描述项元数据（不包含content，用于同步元数据更新）
+- `PUT /api/requirements/:id/descriptions/:descId`：更新单个描述项内容（包含content）
+- `PUT /api/requirements/:id/descriptions/:descId/metadata`：更新描述项元数据（只更新title等元数据，不更新文件内容）
 - `POST /api/requirements/:id/descriptions`：新增描述项
 - `DELETE /api/requirements/:id/descriptions/:descId`：删除描述项
+
+**实现细节**：
+
+- `getDescriptionMetadata`：只返回元数据（id、title、filePath），不读取文件内容，性能更好
+- `getDescriptionContent`：复用`getDescriptionMetadata`获取元数据，然后读取文件内容，避免代码重复
+- `updateDescriptionMetadata`：只更新元数据（title等），不更新文件内容，性能更好
+- `updateDescriptionContent`：复用`updateDescriptionMetadata`的验证逻辑，然后更新文件内容，避免代码重复
+- 使用场景：
+- GET /metadata：多用户协作时同步元数据更新、标题编辑后同步、定期同步检查
+- PUT /metadata：用户只编辑了描述项标题、批量更新描述项标题、多用户协作时只同步元数据更新
 
 **测试**：
 
@@ -275,7 +310,11 @@ todos:
 
 - GET接口：获取存在的描述项内容
 - GET接口：获取不存在的描述项（应返回404）
+- GET /metadata接口：获取描述项元数据（不包含content）
+- GET /metadata接口：验证元数据更新后能正确获取
 - PUT接口：更新描述项内容
+- PUT /metadata接口：更新描述项元数据（只更新title，不更新文件内容）
+- PUT /metadata接口：验证updateDescriptionContent复用updateDescriptionMetadata
 - POST接口：新增描述项（自动生成ID、创建文件、更新元数据）
 - DELETE接口：删除描述项（删除文件、更新元数据）
 - 边界情况：删除最后一个描述项（应至少保留一个）
@@ -286,8 +325,10 @@ todos:
 
 **文件**：[frontend/src/services/api.js](frontend/src/services/api.js)**实现**：
 
-- `getDescriptionContent(id, descId)`：获取描述项内容
-- `updateDescriptionContent(id, descId, content)`：更新描述项内容
+- `getDescriptionMetadata(id, descId)`：获取描述项元数据（不包含content，用于同步元数据更新）
+- `getDescriptionContent(id, descId)`：获取描述项内容（包含content）
+- `updateDescriptionMetadata(id, descId, title)`：更新描述项元数据（只更新title等元数据，不更新文件内容）
+- `updateDescriptionContent(id, descId, content)`：更新描述项内容（包含content）
 - `createDescriptionItem(id, title, content)`：新增描述项
 - `deleteDescriptionItem(id, descId)`：删除描述项
 
@@ -516,10 +557,11 @@ todos:
 
 - `backend/src/storage/MarkdownFileManager.js`：文件管理器扩展
 - `backend/src/storage/DatabaseStorageAdapter.js`：数据库存储适配器
-- `backend/src/api/requirements.js`：API路由
+- `backend/src/requirementsManager.js`：需求管理器（新增描述项操作方法，包括getDescriptionMetadata、getDescriptionContent、updateDescriptionMetadata、updateDescriptionContent）
+- `backend/src/api/requirements.js`：API路由（新增元数据API端点：GET/PUT /metadata）
 - `backend/src/test/MarkdownFileManager.test.js`：文件管理器测试（新建）
 - `backend/src/test/DatabaseStorageAdapter.test.js`：存储适配器测试（更新）
-- `backend/src/test/requirements-api.test.js`：API测试（新建）
+- `backend/src/test/requirements-api.test.js`：API测试（新建，包含元数据API测试）
 - `backend/src/test/integration-description-items.test.js`：集成测试（新建）
 
 ### 前端文件
@@ -542,9 +584,41 @@ todos:
 3. **API兼容**：GET /api/requirements/:id 返回descriptionItems，如果没有则从descriptionPath生成
 4. **前端兼容**：formatRequirementData自动处理旧数据格式
 
-## 注意事项
+## 新增功能说明
 
-1. **ID生成**：使用`desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`确保唯一性
-2. **至少保留一个**：删除描述项时，至少保留一个描述项
-3. **文件命名**：`{requirementId}-{descriptionId}.md`，确保不冲突
-4. **缓存清理**：组件卸载时清除缓存，避免内存泄漏
+### 描述项元数据API
+
+**新增API**：`GET /api/requirements/:id/descriptions/:descId/metadata`**用途**：获取描述项元数据（id、title、filePath），不读取文件内容**使用场景**：
+
+1. **多用户协作**：用户A修改了描述项标题，用户B已缓存内容，需要同步新标题但保持内容缓存
+2. **标题编辑后同步**：编辑标题并保存后，需要刷新元数据但保留缓存内容
+3. **定期同步检查**：定期检查元数据更新，避免重新加载所有内容
+
+**实现细节**：
+
+- `getDescriptionMetadata`：只返回元数据，不读取文件，性能更好
+- `getDescriptionContent`：复用`getDescriptionMetadata`获取元数据，然后读取文件内容，避免代码重复
+- 前端API服务：`getDescriptionMetadata(id, descId)`方法
+
+**代码优化**：
+
+- `getDescriptionContent`方法重构为复用`getDescriptionMetadata`，减少代码重复，提高可维护性
+
+### 更新描述项元数据API
+
+**新增API**：`PUT /api/requirements/:id/descriptions/:descId/metadata`**用途**：更新描述项元数据（title等），不更新文件内容**使用场景**：
+
+1. **标题编辑**：用户只编辑了描述项标题，不需要更新文件内容
+2. **批量更新标题**：批量修改多个描述项的标题
+3. **多用户协作**：用户A修改了描述项标题，用户B需要同步元数据但保持内容缓存
+4. **性能优化**：只更新元数据时，避免不必要的文件写入操作
+
+**实现细节**：
+
+- `updateDescriptionMetadata`：只更新元数据（title等），更新需求的descriptionItems数组，不更新文件内容，性能更好
+- `updateDescriptionContent`：复用`updateDescriptionMetadata`的验证逻辑，然后更新文件内容，避免代码重复
+- 前端API服务：`updateDescriptionMetadata(id, descId, title)`方法
+
+**代码优化**：
+
+- `updateDescriptionContent`方法重构为复用`updateDescriptionMetadata`的验证逻辑，减少代码重复，提高可维护性

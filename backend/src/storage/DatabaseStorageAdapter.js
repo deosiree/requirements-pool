@@ -37,6 +37,7 @@ class DatabaseStorageAdapter extends StorageInterface {
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
         descriptionPath TEXT,
+        descriptionItems TEXT,
         category TEXT,
         priority TEXT,
         status TEXT,
@@ -58,6 +59,20 @@ class DatabaseStorageAdapter extends StorageInterface {
       CREATE INDEX IF NOT EXISTS idx_createdAt ON ${this.config.tableName}(createdAt);
       CREATE INDEX IF NOT EXISTS idx_updatedAt ON ${this.config.tableName}(updatedAt);
     `);
+
+    // 为现有数据库添加descriptionItems字段（如果不存在）
+    // 使用PRAGMA table_info检查字段是否存在
+    try {
+      const tableInfo = this.db.prepare(`PRAGMA table_info(${this.config.tableName})`).all();
+      const hasDescriptionItems = tableInfo.some(col => col.name === 'descriptionItems');
+      
+      if (!hasDescriptionItems) {
+        this.db.exec(`ALTER TABLE ${this.config.tableName} ADD COLUMN descriptionItems TEXT`);
+      }
+    } catch (error) {
+      // 如果表不存在或其他错误，忽略（表会在CREATE TABLE IF NOT EXISTS中创建）
+      console.warn('添加descriptionItems字段时出现警告:', error.message);
+    }
   }
 
   /**
@@ -71,15 +86,21 @@ class DatabaseStorageAdapter extends StorageInterface {
       await this.initialize();
     }
 
+    // 处理descriptionItems：如果存在则使用，否则保持为null（向后兼容）
+    let descriptionItems = requirement.descriptionItems;
+    let descriptionPath = this.markdownManager.getDescriptionPath(requirement.id);
+
+    // 如果没有descriptionItems，但有description（向后兼容）
+    // 注意：不自动转换，保持旧格式，descriptionItems为null
+
     // 先执行数据库事务（有事务保证）
     const transaction = this.db.transaction((req) => {
-      const descriptionPath = this.markdownManager.getDescriptionPath(req.id);
       const insertStmt = this.db.prepare(`
         INSERT INTO ${this.config.tableName} (
-          id, title, descriptionPath, category, priority, status, difficulty,
+          id, title, descriptionPath, descriptionItems, category, priority, status, difficulty,
           notes, impact, affectedProjects, dependencies, tags, createdAt, updatedAt
         ) VALUES (
-          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
         )
       `);
 
@@ -87,6 +108,7 @@ class DatabaseStorageAdapter extends StorageInterface {
         req.id,
         req.title,
         descriptionPath,
+        req.descriptionItems ? JSON.stringify(req.descriptionItems) : null,
         req.category || null,
         req.priority || null,
         req.status || null,
@@ -103,16 +125,44 @@ class DatabaseStorageAdapter extends StorageInterface {
 
     try {
       // 1. 先插入数据库
-      transaction(requirement);
+      transaction({
+        ...requirement,
+        descriptionItems: descriptionItems
+      });
 
       // 2. 数据库成功后再写入文件
-      if (requirement.description) {
+      if (descriptionItems && Array.isArray(descriptionItems) && descriptionItems.length > 0) {
+        // 为每个描述项创建文件
+        // 注意：保存到数据库的descriptionItems只包含元数据（id、title、filePath），不包含content
+        const metadataOnly = descriptionItems.map(item => ({
+          id: item.id,
+          title: item.title || `描述项 ${descriptionItems.indexOf(item) + 1}`,
+          filePath: item.filePath || this.markdownManager.getDescriptionItemPath(requirement.id, item.id)
+        }));
+        
+        // 更新数据库中的descriptionItems（只保存元数据）
+        const updateStmt = this.db.prepare(`UPDATE ${this.config.tableName} SET descriptionItems = ? WHERE id = ?`);
+        updateStmt.run(JSON.stringify(metadataOnly), requirement.id);
+        
+        // 为每个描述项创建文件
+        for (const item of descriptionItems) {
+          const content = item.content || '';
+          await this.markdownManager.writeDescriptionItem(
+            requirement.id,
+            item.id,
+            content
+          );
+        }
+        // 如果有descriptionItems，不写入旧的description文件
+      } else if (requirement.description) {
+        // 向后兼容：写入单个description文件（旧格式）
         await this.markdownManager.writeDescription(requirement.id, requirement.description);
       }
 
       // 返回插入的需求对象
       return {
         ...requirement,
+        descriptionItems: descriptionItems || [],
         description: requirement.description || ''
       };
     } catch (error) {
@@ -141,11 +191,28 @@ class DatabaseStorageAdapter extends StorageInterface {
       throw new Error(`需求 ID ${id} 不存在`);
     }
 
-    // ✅ 优化：只在需要时读取 description（如果 updates 中有 description 字段）
+    // 处理descriptionItems更新
+    let descriptionItemsChanged = false;
+    let existingDescriptionItems = null;
+    
+    // 读取现有的descriptionItems（如果需要更新）
+    if (updates.hasOwnProperty('descriptionItems')) {
+      const row = this.db.prepare(`SELECT descriptionItems FROM ${this.config.tableName} WHERE id = ?`).get(id);
+      if (row && row.descriptionItems) {
+        try {
+          existingDescriptionItems = JSON.parse(row.descriptionItems);
+        } catch (e) {
+          existingDescriptionItems = null;
+        }
+      }
+      descriptionItemsChanged = true;
+    }
+
+    // ✅ 优化：只在需要时读取 description（如果 updates 中有 description 字段，且没有descriptionItems）
     let descriptionChanged = false;
     let existingDescription = '';
     
-    if (updates.hasOwnProperty('description')) {
+    if (updates.hasOwnProperty('description') && !updates.hasOwnProperty('descriptionItems')) {
       // 只读取 description，不读取其他字段
       existingDescription = await this.markdownManager.readDescription(id);
       descriptionChanged = updates.description !== existingDescription;
@@ -154,6 +221,20 @@ class DatabaseStorageAdapter extends StorageInterface {
     // ✅ 优化：直接更新数据库，不读取完整数据
     const updatedAt = updates.updatedAt || new Date().toISOString().replace('T', ' ').substring(0, 19);
     
+    // 处理descriptionItems：如果存在则使用，否则保持原值
+    let descriptionItemsToSave = null;
+    if (updates.hasOwnProperty('descriptionItems')) {
+      descriptionItemsToSave = updates.descriptionItems;
+    } else if (updates.hasOwnProperty('description') && !existingDescriptionItems) {
+      // 向后兼容：从description转换为descriptionItems
+      const generateId = () => `desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      descriptionItemsToSave = [{
+        id: generateId(),
+        title: '描述项 1',
+        filePath: this.markdownManager.getDescriptionItemPath(id, generateId())
+      }];
+    }
+    
     // 先执行数据库事务
     const transaction = this.db.transaction((req) => {
       const descriptionPath = this.markdownManager.getDescriptionPath(req.id);
@@ -161,6 +242,7 @@ class DatabaseStorageAdapter extends StorageInterface {
         UPDATE ${this.config.tableName} SET
           title = COALESCE(?, title),
           descriptionPath = ?,
+          descriptionItems = COALESCE(?, descriptionItems),
           category = COALESCE(?, category),
           priority = COALESCE(?, priority),
           status = COALESCE(?, status),
@@ -177,6 +259,7 @@ class DatabaseStorageAdapter extends StorageInterface {
       updateStmt.run(
         updates.title || null,
         descriptionPath,
+        descriptionItemsToSave ? JSON.stringify(descriptionItemsToSave) : null,
         updates.category || null,
         updates.priority || null,
         updates.status || null,
@@ -195,8 +278,43 @@ class DatabaseStorageAdapter extends StorageInterface {
       // 1. 先更新数据库
       transaction({ id, updates });
 
-      // 2. 如果 description 有变化，更新文件
-      if (descriptionChanged) {
+      // 2. 如果 descriptionItems 有变化，更新文件
+      if (descriptionItemsChanged && descriptionItemsToSave) {
+        // 保存到数据库的descriptionItems只包含元数据（id、title、filePath），不包含content
+        const metadataOnly = descriptionItemsToSave.map(item => ({
+          id: item.id,
+          title: item.title || `描述项 ${descriptionItemsToSave.indexOf(item) + 1}`,
+          filePath: item.filePath || this.markdownManager.getDescriptionItemPath(id, item.id)
+        }));
+        
+        // 更新数据库中的descriptionItems（只保存元数据）
+        const updateStmt = this.db.prepare(`UPDATE ${this.config.tableName} SET descriptionItems = ? WHERE id = ?`);
+        updateStmt.run(JSON.stringify(metadataOnly), id);
+        
+        // 获取现有的描述项ID集合
+        const existingIds = existingDescriptionItems 
+          ? new Set(existingDescriptionItems.map(item => item.id))
+          : new Set();
+        const newIds = new Set(descriptionItemsToSave.map(item => item.id));
+
+        // 删除不存在的描述项文件
+        for (const existingItem of (existingDescriptionItems || [])) {
+          if (!newIds.has(existingItem.id)) {
+            await this.markdownManager.deleteDescriptionItem(id, existingItem.id);
+          }
+        }
+
+        // 创建或更新描述项文件（只有当item明确包含content字段时才更新文件）
+        for (const item of descriptionItemsToSave) {
+          // 只有当item明确包含content字段时才写入文件（用于更新内容）
+          // 如果只有元数据更新（如title），不更新文件内容
+          if (item.hasOwnProperty('content')) {
+            await this.markdownManager.writeDescriptionItem(id, item.id, item.content || '');
+          }
+          // 如果item没有content字段，说明只是元数据更新，不更新文件
+        }
+      } else if (descriptionChanged) {
+        // 向后兼容：更新单个description文件
         await this.markdownManager.writeDescription(id, updates.description || '');
       }
 
@@ -221,7 +339,7 @@ class DatabaseStorageAdapter extends StorageInterface {
       await this.initialize();
     }
 
-    // 先检查是否存在
+    // 先检查是否存在，并获取descriptionItems
     const existing = await this.queryById(id);
     if (!existing) {
       throw new Error(`需求 ID ${id} 不存在`);
@@ -233,6 +351,18 @@ class DatabaseStorageAdapter extends StorageInterface {
 
     // 然后删除文件（如果文件删除失败不影响数据库一致性）
     try {
+      // 删除所有描述项文件
+      if (existing.descriptionItems && Array.isArray(existing.descriptionItems)) {
+        for (const item of existing.descriptionItems) {
+          try {
+            await this.markdownManager.deleteDescriptionItem(id, item.id);
+          } catch (error) {
+            console.warn(`删除描述项文件失败 (${id}-${item.id}):`, error.message);
+          }
+        }
+      }
+      
+      // 向后兼容：删除旧的description文件
       await this.markdownManager.deleteDescription(id);
     } catch (error) {
       // 文件删除失败不影响数据库操作，记录警告即可
@@ -461,20 +591,87 @@ class DatabaseStorageAdapter extends StorageInterface {
 
   /**
    * 根据 ID 查询单个需求（使用主键索引）
-   * 使用通用查询方法，总是读取 description（详情查询需要）
+   * 返回descriptionItems元数据，但不读取文件内容（实现懒加载）
+   * 向后兼容：如果只有descriptionPath，仍然读取description内容
    */
   async queryById(id) {
-    const results = await this._queryRequirements('id = ?', [id], true);
-    return results.length > 0 ? results[0] : null;
+    if (!this.db) {
+      await this.initialize();
+    }
+
+    const stmt = this.db.prepare(
+      `SELECT * FROM ${this.config.tableName} WHERE id = ?`
+    );
+    const row = stmt.get(id);
+    
+    if (!row) {
+      return null;
+    }
+
+    // 转换为需求对象（包含descriptionItems元数据，但不读取文件内容）
+    const requirement = this._rowToRequirement(row);
+    
+    // 向后兼容：如果只有descriptionPath（没有descriptionItems），执行迁移
+    if ((!row.descriptionItems || row.descriptionItems.trim() === '') && row.descriptionPath) {
+      // 读取旧的描述文件内容
+      const oldDescription = await this.markdownManager.readDescription(id);
+      
+      // 执行迁移：创建描述项文件和更新数据库
+      const descId = 'desc_default';
+      const descriptionItem = {
+        id: descId,
+        title: '需求描述',
+        filePath: this.markdownManager.getDescriptionItemPath(id, descId)
+      };
+      
+      // 创建新的描述项文件
+      await this.markdownManager.writeDescriptionItem(id, descId, oldDescription);
+      
+      // 更新数据库，写入 descriptionItems
+      const updateStmt = this.db.prepare(`UPDATE ${this.config.tableName} SET descriptionItems = ? WHERE id = ?`);
+      updateStmt.run(JSON.stringify([descriptionItem]), id);
+      
+      // 更新返回的需求对象
+      requirement.descriptionItems = [descriptionItem];
+      requirement.description = '';
+    } else {
+      // 新格式：不读取descriptionItems的文件内容（懒加载）
+      // descriptionItems只包含元数据（id、title、filePath）
+      requirement.description = '';
+    }
+    
+    return requirement;
   }
 
   /**
    * 将数据库行转换为需求对象（内部方法）
    */
   _rowToRequirement(row) {
+    // 解析descriptionItems
+    let descriptionItems = null;
+    if (row.descriptionItems) {
+      try {
+        descriptionItems = JSON.parse(row.descriptionItems);
+      } catch (e) {
+        descriptionItems = null;
+      }
+    }
+
+    // 如果没有descriptionItems但有descriptionPath（向后兼容），转换为descriptionItems格式
+    if (!descriptionItems && row.descriptionPath) {
+      // 使用固定 ID 'desc_default'，与前端保持一致
+      const descId = 'desc_default';
+      descriptionItems = [{
+        id: descId,
+        title: '需求描述',  // 与前端标题保持一致
+        filePath: this.markdownManager.getDescriptionItemPath(row.id, descId)
+      }];
+    }
+
     return {
       id: row.id,
       title: row.title,
+      descriptionItems: descriptionItems || [],
       category: row.category,
       priority: row.priority,
       status: row.status,

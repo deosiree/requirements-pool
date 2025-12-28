@@ -20,6 +20,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "adm-zip": "^0.5.16",
+    "axios": "^1.13.2",
     "better-sqlite3": "^11.6.0",
     "chalk": "^4.1.2",
     "cors": "^2.8.5",

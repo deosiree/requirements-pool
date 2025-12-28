@@ -67,6 +67,84 @@ function registerRequirementsRoutes(apiRouter, manager) {
     successMessage: '需求删除成功',
     errorStatus: 400
   });
+
+  /**
+   * 获取描述项元数据（不读取内容，用于同步元数据更新）
+   * GET /api/requirements/:id/descriptions/:descId/metadata
+   */
+  apiRouter.get('/api/requirements/:id/descriptions/:descId/metadata', {
+    handler: async (params) => await manager.getDescriptionMetadata(params.id, params.descId),
+    checkNotFound: true,
+    notFoundStatus: 404,
+    notFoundMessage: '描述项不存在',
+    errorStatus: 500
+  });
+
+  /**
+   * 获取描述项内容（懒加载）
+   * GET /api/requirements/:id/descriptions/:descId
+   */
+  apiRouter.get('/api/requirements/:id/descriptions/:descId', {
+    handler: async (params) => await manager.getDescriptionContent(params.id, params.descId),
+    checkNotFound: true,
+    notFoundStatus: 404,
+    notFoundMessage: '描述项不存在',
+    errorStatus: 500
+  });
+
+  /**
+   * 更新描述项元数据（不更新文件内容）
+   * PUT /api/requirements/:id/descriptions/:descId/metadata
+   */
+  apiRouter.put('/api/requirements/:id/descriptions/:descId/metadata', {
+    handler: async (params, body) => {
+      const { title } = body;
+      return await manager.updateDescriptionMetadata(params.id, params.descId, title);
+    },
+    successMessage: '描述项元数据更新成功',
+    errorStatus: 400
+  });
+
+  /**
+   * 更新描述项内容
+   * PUT /api/requirements/:id/descriptions/:descId
+   */
+  apiRouter.put('/api/requirements/:id/descriptions/:descId', {
+    handler: async (params, body) => {
+      const { content } = body;
+      return await manager.updateDescriptionContent(params.id, params.descId, content);
+    },
+    successMessage: '描述项更新成功',
+    errorStatus: 400
+  });
+
+  /**
+   * 新增描述项
+   * POST /api/requirements/:id/descriptions
+   */
+  apiRouter.post('/api/requirements/:id/descriptions', {
+    handler: async (params, body) => {
+      const { title, content } = body;
+      return await manager.createDescriptionItem(params.id, title, content);
+    },
+    successStatus: 201,
+    successMessage: '描述项添加成功',
+    errorStatus: 400
+  });
+
+  /**
+   * 删除描述项
+   * DELETE /api/requirements/:id/descriptions/:descId
+   */
+  apiRouter.delete('/api/requirements/:id/descriptions/:descId', {
+    handler: async (params) => {
+      await manager.deleteDescriptionItem(params.id, params.descId);
+      return null; // 删除操作不返回数据
+    },
+    responseTransform: () => undefined, // 删除操作不返回 data 字段
+    successMessage: '描述项删除成功',
+    errorStatus: 400
+  });
 }
 
 module.exports = { registerRequirementsRoutes };

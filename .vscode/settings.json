@@ -1,0 +1,19 @@
+{
+  "files.exclude": {
+    // "**/*.md": true,
+    "**/*.snapshot": true,
+    "**/*.snapshot.md": true,
+    "**/*.tmp.*.md": true,
+    "**/*.backup.*": true,
+    "**/*.backup": true
+  },
+  "search.exclude": {
+    // "**/*.md": true,
+    "**/*.snapshot": true,
+    "**/*.snapshot.md": true,
+    "**/*.tmp.*.md": true,
+    "**/*.backup.*": true,
+    "**/*.backup": true
+  }
+}
+

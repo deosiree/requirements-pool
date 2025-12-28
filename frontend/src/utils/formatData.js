@@ -13,10 +13,41 @@ export const formatRequirementData = (data, defaultValues = {}) => {
   // ✅ 优化：明确复制字段，避免循环引用和保留不必要的引用关系
   // 只复制需要的字段，创建新对象，确保可以安全序列化
   // 同时保留其他原始值字段（字符串、数字等），但不保留对象引用
+  // 处理descriptionItems：如果存在则使用，否则从description转换（向后兼容）
+  const generateId = () => `desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  let descriptionItems = null;
+  
+  if (data.descriptionItems && Array.isArray(data.descriptionItems) && data.descriptionItems.length > 0) {
+    // 新格式：使用descriptionItems
+    descriptionItems = data.descriptionItems.map(item => ({
+      id: item.id || generateId(),
+      title: item.title || `描述项 ${data.descriptionItems.indexOf(item) + 1}`,
+      filePath: item.filePath || '',
+      content: null // 懒加载，初始不包含内容
+    }));
+  } else if (data.description) {
+    // 向后兼容：从description转换为descriptionItems格式
+    descriptionItems = [{
+      id: generateId(),
+      title: '描述项 1',
+      filePath: '',
+      content: data.description
+    }];
+  } else {
+    // 空数据：默认创建一个描述项
+    descriptionItems = [{
+      id: generateId(),
+      title: '描述项 1',
+      filePath: '',
+      content: ''
+    }];
+  }
+
   const result = {
     id: data.id,
     title: data.title,
-    description: data.description || '',  // 明确复制字符串，不是引用
+    description: data.description || '',  // 保持向后兼容
+    descriptionItems: descriptionItems,  // 新增：描述项数组
     category: Array.isArray(data.category)
       ? [...data.category]  // 创建新数组，避免引用
       : data.category
@@ -56,7 +87,7 @@ export const formatRequirementData = (data, defaultValues = {}) => {
   // ✅ 保留其他原始值字段（字符串、数字、布尔值），但不保留对象/数组引用
   // 这样可以保留自定义字段，同时避免循环引用
   const knownFields = new Set([
-    'id', 'title', 'description', 'category', 'tags', 'affectedProjects',
+    'id', 'title', 'description', 'descriptionItems', 'category', 'tags', 'affectedProjects',
     'priority', 'status', 'difficulty', 'notes', 'impact', 'dependencies',
     'createdAt', 'updatedAt'
   ])
@@ -104,10 +135,22 @@ export const formatSubmitData = (values) => {
     }
   })
 
+  // 处理descriptionItems：转换为后端格式（只包含元数据，不包含content）
+  let descriptionItems = null;
+  if (values.descriptionItems && Array.isArray(values.descriptionItems)) {
+    descriptionItems = values.descriptionItems.map(item => ({
+      id: item.id,
+      title: item.title || `描述项 ${values.descriptionItems.indexOf(item) + 1}`,
+      filePath: item.filePath || '',
+      content: item.content || '' // 提交时包含content，用于创建/更新文件
+    }));
+  }
+
   return {
     ...values,
     category,
     tags,
     affectedProjects,
+    descriptionItems: descriptionItems, // 新增：描述项数组
   }
 }

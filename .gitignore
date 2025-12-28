@@ -1,14 +1,14 @@
 node_modules/
 .DS_Store
 *.log
-.vscode/
+# .vscode/
 .idea/
 
 # 后端
 backend/node_modules/
 backend/logs/
 backend/.env
-backend/src/requirements/requirements.json  # 数据文件，建议忽略或使用 .env.example
+# backend/src/requirements/requirements.json  # 数据文件，建议忽略或使用 .env.example
 
 # 构建输出目录
 dist-electron/
@@ -28,4 +28,19 @@ backend/logs/
 *.tmp
 *.temp
 .cache/
+
+# 快照文件和中间件文件
+*.snapshot
+*.snapshot.md
+*.tmp.*.md
+
+# Requirements MD 文件（压缩为 zip 进行版本控制）
+backend/src/requirements/descriptions/*.md
+backend/src/requirements/descriptions/*.snapshot.md
+backend/src/requirements/descriptions/*.tmp.*.md
+# 保留 requirements-md.zip 不被忽略
+
+# 备份文件
+*.backup.*
+*.backup
 

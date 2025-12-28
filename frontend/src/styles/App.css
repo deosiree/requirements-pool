@@ -55,3 +55,36 @@
   box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
 }
 
+/* 需求详情页Tab布局：Tabs不滚动，内容区域可滚动 */
+.ant-tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.ant-tabs-content-holder {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.ant-tabs-tabpane {
+  height: 100%;
+}
+
+/* 修复fixed列（序号列）的z-index层级问题 */
+/* 确保fixed列的表头浮于其他列之上 */
+.requirements-table-sticky-header .ant-table-thead > tr > th.ant-table-cell-fix-left {
+  z-index: 10; /* 比普通表头(9)更高 */
+}
+
+/* 确保fixed列的表体单元格浮于其他列之上 */
+.requirements-table-sticky-header .ant-table-tbody > tr > td.ant-table-cell-fix-left {
+  z-index: 9;
+}
+
+/* 确保fixed列的背景色正确显示 */
+.requirements-table-sticky-header .ant-table-cell-fix-left {
+  background: #fff;
+}

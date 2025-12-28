@@ -54,6 +54,28 @@ export const requirementsAPI = {
   
   // 按优先级筛选
   getByPriority: (priority) => api.get(`/requirements/priority/${priority}`),
+
+  // 获取描述项元数据（不读取内容，用于同步元数据更新）
+  getDescriptionMetadata: (id, descId) => api.get(`/requirements/${id}/descriptions/${descId}/metadata`),
+
+  // 获取描述项内容（懒加载）
+  getDescriptionContent: (id, descId) => api.get(`/requirements/${id}/descriptions/${descId}`),
+
+  // 更新描述项元数据（不更新文件内容）
+  updateDescriptionMetadata: (id, descId, title) => 
+    api.put(`/requirements/${id}/descriptions/${descId}/metadata`, { title }),
+
+  // 更新描述项内容
+  updateDescriptionContent: (id, descId, content) => 
+    api.put(`/requirements/${id}/descriptions/${descId}`, { content }),
+
+  // 新增描述项
+  createDescriptionItem: (id, title, content) => 
+    api.post(`/requirements/${id}/descriptions`, { title, content }),
+
+  // 删除描述项
+  deleteDescriptionItem: (id, descId) => 
+    api.delete(`/requirements/${id}/descriptions/${descId}`),
 }
 
 export default api

@@ -17,6 +17,7 @@ class RequirementsManager {
       id: this.generateId(),
       title: requirement.title,
       description: requirement.description || '',
+      descriptionItems: requirement.descriptionItems || null,
       category: requirement.category || '功能',
       priority: requirement.priority || '中',
       status: '待评估',
@@ -168,6 +169,198 @@ class RequirementsManager {
       
       return true;
     }
+  }
+
+  // 生成描述项ID
+  generateDescriptionId() {
+    return `desc_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  }
+
+  // 获取描述项元数据（不读取内容，用于同步元数据更新）
+  async getDescriptionMetadata(requirementId, descriptionId) {
+    // 验证需求是否存在
+    const requirement = await this.getRequirementById(requirementId);
+    if (!requirement) {
+      throw new Error(`需求 ID ${requirementId} 不存在`);
+    }
+    
+    // 验证描述项是否存在
+    if (!requirement.descriptionItems || !Array.isArray(requirement.descriptionItems)) {
+      throw new Error(`需求 ${requirementId} 没有描述项`);
+    }
+    
+    const descriptionItem = requirement.descriptionItems.find(item => item.id === descriptionId);
+    if (!descriptionItem) {
+      throw new Error(`描述项 ID ${descriptionId} 不存在`);
+    }
+    
+    // 只返回元数据，不读取文件内容
+    return {
+      id: descriptionId,
+      title: descriptionItem.title,
+      filePath: descriptionItem.filePath
+    };
+  }
+
+  // 获取描述项内容（懒加载）
+  async getDescriptionContent(requirementId, descriptionId) {
+    if (!this.storage.markdownManager) {
+      throw new Error('存储适配器不支持描述项操作');
+    }
+    
+    // 复用getDescriptionMetadata获取元数据
+    const metadata = await this.getDescriptionMetadata(requirementId, descriptionId);
+    
+    // 读取描述项内容
+    const content = await this.storage.markdownManager.readDescriptionItem(requirementId, descriptionId);
+    
+    return {
+      ...metadata,
+      content: content
+    };
+  }
+
+  // 更新描述项元数据（不更新文件内容，用于标题编辑等场景）
+  async updateDescriptionMetadata(requirementId, descriptionId, title) {
+    // 验证需求是否存在
+    const requirement = await this.getRequirementById(requirementId);
+    if (!requirement) {
+      throw new Error(`需求 ID ${requirementId} 不存在`);
+    }
+    
+    // 验证描述项是否存在
+    if (!requirement.descriptionItems || !Array.isArray(requirement.descriptionItems)) {
+      throw new Error(`需求 ${requirementId} 没有描述项`);
+    }
+    
+    const descriptionItem = requirement.descriptionItems.find(item => item.id === descriptionId);
+    if (!descriptionItem) {
+      throw new Error(`描述项 ID ${descriptionId} 不存在`);
+    }
+    
+    // 更新需求的descriptionItems数组中的元数据
+    const descriptionItems = requirement.descriptionItems.map(item => {
+      if (item.id === descriptionId) {
+        return {
+          ...item,
+          title: title || item.title
+        };
+      }
+      return item;
+    });
+    
+    // 更新需求
+    await this.updateRequirement(requirementId, {
+      descriptionItems: descriptionItems
+    });
+    
+    // 返回更新后的元数据
+    const updatedItem = descriptionItems.find(item => item.id === descriptionId);
+    return {
+      id: descriptionId,
+      title: updatedItem.title,
+      filePath: updatedItem.filePath
+    };
+  }
+
+  // 更新描述项内容
+  async updateDescriptionContent(requirementId, descriptionId, content) {
+    if (!this.storage.markdownManager) {
+      throw new Error('存储适配器不支持描述项操作');
+    }
+    
+    // 复用updateDescriptionMetadata的验证逻辑：先获取元数据（这会验证需求ID和描述项ID是否存在）
+    const metadata = await this.getDescriptionMetadata(requirementId, descriptionId);
+    
+    // 更新描述项内容
+    await this.storage.markdownManager.writeDescriptionItem(requirementId, descriptionId, content || '');
+    
+    return {
+      ...metadata,
+      content: content || ''
+    };
+  }
+
+  // 新增描述项
+  async createDescriptionItem(requirementId, title, content) {
+    if (!this.storage.markdownManager) {
+      throw new Error('存储适配器不支持描述项操作');
+    }
+    
+    // 验证需求是否存在
+    const requirement = await this.getRequirementById(requirementId);
+    if (!requirement) {
+      throw new Error(`需求 ID ${requirementId} 不存在`);
+    }
+    
+    // 生成新的描述项ID
+    const descriptionId = this.generateDescriptionId();
+    const filePath = this.storage.markdownManager.getDescriptionItemPath(requirementId, descriptionId);
+    
+    // 创建描述项文件
+    await this.storage.markdownManager.writeDescriptionItem(requirementId, descriptionId, content || '');
+    
+    // 更新需求的descriptionItems
+    const descriptionItems = requirement.descriptionItems || [];
+    const newItem = {
+      id: descriptionId,
+      title: title || `描述项 ${descriptionItems.length + 1}`,
+      filePath: filePath
+    };
+    descriptionItems.push(newItem);
+    
+    // 更新需求
+    await this.updateRequirement(requirementId, {
+      descriptionItems: descriptionItems
+    });
+    
+    return {
+      id: descriptionId,
+      title: newItem.title,
+      filePath: filePath,
+      content: content || ''
+    };
+  }
+
+  // 删除描述项
+  async deleteDescriptionItem(requirementId, descriptionId) {
+    if (!this.storage.markdownManager) {
+      throw new Error('存储适配器不支持描述项操作');
+    }
+    
+    // 验证需求是否存在
+    const requirement = await this.getRequirementById(requirementId);
+    if (!requirement) {
+      throw new Error(`需求 ID ${requirementId} 不存在`);
+    }
+    
+    // 验证描述项是否存在
+    if (!requirement.descriptionItems || !Array.isArray(requirement.descriptionItems)) {
+      throw new Error(`需求 ${requirementId} 没有描述项`);
+    }
+    
+    // 至少保留一个描述项
+    if (requirement.descriptionItems.length <= 1) {
+      throw new Error('至少需要保留一个描述项');
+    }
+    
+    const descriptionItem = requirement.descriptionItems.find(item => item.id === descriptionId);
+    if (!descriptionItem) {
+      throw new Error(`描述项 ID ${descriptionId} 不存在`);
+    }
+    
+    // 删除描述项文件
+    await this.storage.markdownManager.deleteDescriptionItem(requirementId, descriptionId);
+    
+    // 更新需求的descriptionItems
+    const descriptionItems = requirement.descriptionItems.filter(item => item.id !== descriptionId);
+    
+    // 更新需求
+    await this.updateRequirement(requirementId, {
+      descriptionItems: descriptionItems
+    });
+    
+    return true;
   }
 }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Table, Tag, Button, Space, Input, Select, message, Popconfirm, Modal, Checkbox, Divider } from 'antd'
+import { Table, Tag, Button, Space, Input, Select, message, Popconfirm, Modal, Checkbox, Divider, Tooltip } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { SearchOutlined, EyeOutlined, DeleteOutlined, SettingOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons'
 import { requirementsAPI } from '../services/api'
@@ -475,7 +475,7 @@ function RequirementsPage() {
 
   const columns = [
     {
-      title: '序号',
+      title: "序号",
       key: 'index',
       width: 80,
       fixed: 'left',
@@ -523,6 +523,7 @@ function RequirementsPage() {
       ),
       dataIndex: 'title',
       key: 'title',
+      width: 250,
       ellipsis: true,
       render: (text, record) => {
         const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'title'
@@ -568,7 +569,7 @@ function RequirementsPage() {
       ),
       dataIndex: 'category',
       key: 'category',
-      width: 150,
+      width: 120,
       render: (text, record) => {
         const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'category'
         if (isEditing) {
@@ -613,7 +614,7 @@ function RequirementsPage() {
       ),
       dataIndex: 'priority',
       key: 'priority',
-      width: 150,
+      width: 120,
       render: (priority, record) => {
         const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'priority'
         if (isEditing) {
@@ -658,7 +659,7 @@ function RequirementsPage() {
       ),
       dataIndex: 'difficulty',
       key: 'difficulty',
-      width: 150,
+      width: 120,
       render: (difficulty, record) => {
         const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'difficulty'
         if (isEditing) {
@@ -712,7 +713,7 @@ function RequirementsPage() {
       ),
       dataIndex: 'status',
       key: 'status',
-      width: 150,
+      width: 120,
       render: (status, record) => {
         const isEditing = editingCell?.rowId === record.id && editingCell?.columnKey === 'status'
         if (isEditing) {
@@ -862,7 +863,7 @@ function RequirementsPage() {
       ),
       dataIndex: 'updatedAt',
       key: 'updatedAt',
-      width: 200,
+      width: 150,
       render: (time) => time ? dayjs(time).format('YYYY-MM-DD HH:mm') : '-',
     },
     {
@@ -883,38 +884,42 @@ function RequirementsPage() {
       ),
       dataIndex: 'createdAt',
       key: 'createdAt',
-      width: 200,
+      width: 150,
       render: (time) => dayjs(time).format('YYYY-MM-DD HH:mm'),
     },
     {
       title: '操作',
       key: 'action',
-      width: 200,
+      width: 100,
       fixed: 'right',
       render: (_, record) => (
-        <Space>
-          <Button
-            type="link"
-            icon={<EyeOutlined />}
-            onClick={() => handleViewDetail(record.id)}
-          >
-            查看
-          </Button>
+        <div>
+          <Tooltip title="查看">
+            <Button
+              type="link"
+              icon={<EyeOutlined />}
+              onClick={() => handleViewDetail(record.id)}
+              size='small'
+            >
+            </Button>
+          </Tooltip>
           <Popconfirm
             title="确定要删除这个需求吗？"
             onConfirm={() => handleDelete(record.id)}
             okText="确定"
             cancelText="取消"
           >
-            <Button
-              type="link"
-              danger
-              icon={<DeleteOutlined />}
-            >
-              删除
-            </Button>
+            <Tooltip title="删除">
+              <Button
+                type="link"
+                danger
+                icon={<DeleteOutlined />}
+                size='small'
+              >
+              </Button>
+            </Tooltip>
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ].filter(col => {
@@ -1011,7 +1016,7 @@ function RequirementsPage() {
           loading={loading}
           scroll={{
             x: 1200,
-            y: 'calc(100vh - 64px - 48px - 65px - 64px - 32px)' 
+            y: 'calc(100vh - 64px - 48px - 65px - 64px - 32px - 100px)' 
             // Header(64) + Content padding(48) + 按钮(65) + 分页器(64) + 间距(32)
           }}
           pagination={{

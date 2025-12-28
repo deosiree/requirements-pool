@@ -386,6 +386,275 @@ async function testQueryById() {
   assert(notFound === null, '不存在的 ID 应该返回 null');
 }
 
+async function testDatabaseStructureExtension() {
+  adapter = new DatabaseStorageAdapter(testConfig);
+  await adapter.initialize();
+
+  // 检查表结构是否包含descriptionItems字段
+  const tableInfo = adapter.db.prepare(`PRAGMA table_info(${testConfig.database.tableName})`).all();
+  const hasDescriptionItems = tableInfo.some(col => col.name === 'descriptionItems');
+  const hasDescriptionPath = tableInfo.some(col => col.name === 'descriptionPath');
+
+  assert(hasDescriptionItems, '新数据库应该包含descriptionItems字段');
+  assert(hasDescriptionPath, '新数据库应该保留descriptionPath字段（向后兼容）');
+
+  // 验证descriptionItems字段允许NULL
+  const descriptionItemsCol = tableInfo.find(col => col.name === 'descriptionItems');
+  assert(descriptionItemsCol !== undefined, 'descriptionItems字段应该存在');
+  // SQLite中，notnull=0表示允许NULL
+  assert(descriptionItemsCol.notnull === 0, 'descriptionItems字段应该允许NULL');
+}
+
+async function testDatabaseMigration() {
+  // 创建一个新的adapter实例，它会自动添加descriptionItems字段（如果不存在）
+  adapter = new DatabaseStorageAdapter(testConfig);
+  await adapter.initialize();
+
+  // 检查字段是否存在（initialize应该自动添加）
+  const tableInfo = adapter.db.prepare(`PRAGMA table_info(${testConfig.database.tableName})`).all();
+  const hasDescriptionItems = tableInfo.some(col => col.name === 'descriptionItems');
+  assert(hasDescriptionItems, '迁移后应该包含descriptionItems字段');
+}
+
+async function testBackwardCompatibility() {
+  adapter = new DatabaseStorageAdapter(testConfig);
+  await adapter.initialize();
+
+  // 插入一个只有descriptionPath的旧数据（模拟旧格式）
+  const insertStmt = adapter.db.prepare(`
+    INSERT INTO ${testConfig.database.tableName} (
+      id, title, descriptionPath, category, priority, status, difficulty,
+      notes, impact, affectedProjects, dependencies, tags, createdAt, updatedAt
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  insertStmt.run(
+    'test-old-001',
+    '旧格式需求',
+    'test-old-001.md',  // 只有descriptionPath
+    '功能',
+    '高',
+    '待评估',
+    '中',
+    '',
+    JSON.stringify({}),
+    JSON.stringify([]),
+    JSON.stringify([]),
+    JSON.stringify([]),
+    '2024-01-01 12:00:00',
+    '2024-01-01 12:00:00'
+  );
+
+  // 查询旧数据，应该能正常工作
+  const result = await adapter.queryById('test-old-001');
+  assert(result !== null, '旧数据应该能正常查询');
+  assert(result.id === 'test-old-001', 'ID应该匹配');
+  assert(result.title === '旧格式需求', '标题应该匹配');
+  // descriptionPath应该存在（通过_rowToRequirement转换后可能不在result中，但数据库中有）
+  // 验证数据库中的原始数据
+  const row = adapter.db.prepare(`SELECT descriptionPath FROM ${testConfig.database.tableName} WHERE id = ?`).get('test-old-001');
+  assert(row !== undefined, '应该能查询到数据库记录');
+  assert(row.descriptionPath === 'test-old-001.md', 'descriptionPath应该存在');
+}
+
+async function testInsertWithDescriptionItems() {
+  adapter = new DatabaseStorageAdapter(testConfig);
+  await adapter.initialize();
+
+  const generateId = () => `desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const descId1 = generateId();
+  const descId2 = generateId();
+  
+  const requirement = {
+    id: 'test-desc-items-001',
+    title: '测试描述项需求',
+    descriptionItems: [
+      {
+        id: descId1,
+        title: '描述项 1',
+        filePath: `test-desc-items-001-${descId1}.md`,
+        content: '# 描述项 1 内容\n\n这是第一个描述项'
+      },
+      {
+        id: descId2,
+        title: '描述项 2',
+        filePath: `test-desc-items-001-${descId2}.md`,
+        content: '# 描述项 2 内容\n\n这是第二个描述项'
+      }
+    ],
+    category: '功能',
+    priority: '高',
+    status: '待评估',
+    difficulty: '中',
+    tags: ['测试'],
+    impact: {},
+    affectedProjects: [],
+    dependencies: [],
+    createdAt: '2024-01-01 12:00:00',
+    updatedAt: '2024-01-01 12:00:00',
+    notes: ''
+  };
+
+  await adapter.insert(requirement);
+
+  // 验证数据库记录包含descriptionItems
+  const dbReq = await adapter.queryById('test-desc-items-001');
+  assert(dbReq !== null, '应该能查询到需求');
+  assert(Array.isArray(dbReq.descriptionItems), 'descriptionItems应该是数组');
+  assert(dbReq.descriptionItems.length === 2, '应该有2个描述项');
+  assert(dbReq.descriptionItems[0].id === descId1, '第一个描述项ID应该匹配');
+  assert(dbReq.descriptionItems[0].title === '描述项 1', '第一个描述项标题应该匹配');
+  
+  // 验证文件已创建（但不读取内容，因为懒加载）
+  const content1 = await adapter.markdownManager.readDescriptionItem('test-desc-items-001', descId1);
+  assert(content1 === '# 描述项 1 内容\n\n这是第一个描述项', '第一个描述项文件内容应该正确');
+  const content2 = await adapter.markdownManager.readDescriptionItem('test-desc-items-001', descId2);
+  assert(content2 === '# 描述项 2 内容\n\n这是第二个描述项', '第二个描述项文件内容应该正确');
+}
+
+async function testUpdateDescriptionItems() {
+  adapter = new DatabaseStorageAdapter(testConfig);
+  await adapter.initialize();
+
+  const generateId = () => `desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const descId1 = generateId();
+  const descId2 = generateId();
+  const descId3 = generateId();
+  
+  // 先插入一个带描述项的需求
+  const requirement = {
+    id: 'test-update-desc-001',
+    title: '测试更新描述项',
+    descriptionItems: [
+      {
+        id: descId1,
+        title: '描述项 1',
+        filePath: `test-update-desc-001-${descId1}.md`,
+        content: '原始内容 1'
+      },
+      {
+        id: descId2,
+        title: '描述项 2',
+        filePath: `test-update-desc-001-${descId2}.md`,
+        content: '原始内容 2'
+      }
+    ],
+    category: '功能',
+    priority: '高',
+    status: '待评估',
+    difficulty: '中',
+    tags: [],
+    impact: {},
+    affectedProjects: [],
+    dependencies: [],
+    createdAt: '2024-01-01 12:00:00',
+    updatedAt: '2024-01-01 12:00:00',
+    notes: ''
+  };
+
+  await adapter.insert(requirement);
+
+  // 更新描述项：修改第一个，删除第二个，添加第三个
+  const updatedDescriptionItems = [
+    {
+      id: descId1,
+      title: '描述项 1（已更新）',
+      filePath: `test-update-desc-001-${descId1}.md`,
+      content: '更新后的内容 1'
+    },
+    {
+      id: descId3,
+      title: '描述项 3（新增）',
+      filePath: `test-update-desc-001-${descId3}.md`,
+      content: '新内容 3'
+    }
+  ];
+
+  await adapter.update('test-update-desc-001', {
+    descriptionItems: updatedDescriptionItems,
+    updatedAt: '2024-01-01 13:00:00'
+  });
+
+  // 验证更新后的描述项
+  const dbReq = await adapter.queryById('test-update-desc-001');
+  assert(dbReq !== null, '应该能查询到需求');
+  assert(dbReq.descriptionItems.length === 2, '应该有2个描述项');
+  assert(dbReq.descriptionItems[0].id === descId1, '第一个描述项ID应该匹配');
+  assert(dbReq.descriptionItems[0].title === '描述项 1（已更新）', '第一个描述项标题应该更新');
+  assert(dbReq.descriptionItems[1].id === descId3, '第二个描述项应该是新增的');
+  
+  // 验证文件已更新
+  const content1 = await adapter.markdownManager.readDescriptionItem('test-update-desc-001', descId1);
+  assert(content1 === '更新后的内容 1', '第一个描述项内容应该已更新');
+  const content3 = await adapter.markdownManager.readDescriptionItem('test-update-desc-001', descId3);
+  assert(content3 === '新内容 3', '第三个描述项内容应该正确');
+  
+  // 验证删除的描述项文件已删除
+  const content2 = await adapter.markdownManager.readDescriptionItem('test-update-desc-001', descId2);
+  assert(content2 === '', '第二个描述项文件应该已删除');
+}
+
+async function testQueryByIdReturnsMetadataOnly() {
+  adapter = new DatabaseStorageAdapter(testConfig);
+  await adapter.initialize();
+
+  const generateId = () => `desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const descId1 = generateId();
+  const descId2 = generateId();
+  
+  // 插入一个带描述项的需求
+  const requirement = {
+    id: 'test-metadata-001',
+    title: '测试元数据查询',
+    descriptionItems: [
+      {
+        id: descId1,
+        title: '描述项 1',
+        filePath: `test-metadata-001-${descId1}.md`,
+        content: '这是描述项 1 的内容，应该不会被queryById读取'
+      },
+      {
+        id: descId2,
+        title: '描述项 2',
+        filePath: `test-metadata-001-${descId2}.md`,
+        content: '这是描述项 2 的内容，应该不会被queryById读取'
+      }
+    ],
+    category: '功能',
+    priority: '高',
+    status: '待评估',
+    difficulty: '中',
+    tags: [],
+    impact: {},
+    affectedProjects: [],
+    dependencies: [],
+    createdAt: '2024-01-01 12:00:00',
+    updatedAt: '2024-01-01 12:00:00',
+    notes: ''
+  };
+
+  await adapter.insert(requirement);
+
+  // queryById应该只返回元数据，不读取文件内容
+  const result = await adapter.queryById('test-metadata-001');
+  assert(result !== null, '应该能查询到需求');
+  assert(Array.isArray(result.descriptionItems), 'descriptionItems应该是数组');
+  assert(result.descriptionItems.length === 2, '应该有2个描述项');
+  
+  // 验证元数据存在
+  assert(result.descriptionItems[0].id === descId1, '第一个描述项ID应该存在');
+  assert(result.descriptionItems[0].title === '描述项 1', '第一个描述项标题应该存在');
+  assert(result.descriptionItems[0].filePath, '第一个描述项filePath应该存在');
+  
+  // 验证不包含content字段（懒加载）
+  assert(result.descriptionItems[0].content === undefined, '描述项不应该包含content字段（懒加载）');
+  assert(result.description === '', 'description应该为空（新格式使用descriptionItems）');
+  
+  // 验证文件内容确实存在（但未被读取）
+  const fileContent = await adapter.markdownManager.readDescriptionItem('test-metadata-001', descId1);
+  assert(fileContent === '这是描述项 1 的内容，应该不会被queryById读取', '文件内容应该存在，但未被queryById读取');
+}
+
 // ==================== 主测试函数 ====================
 
 async function runAllTests() {
@@ -420,6 +689,24 @@ async function runAllTests() {
   await cleanup();
 
   if (await runTest('queryById() 使用通用方法查询并读取 description', testQueryById)) passed++; else failed++;
+  await cleanup();
+
+  if (await runTest('数据库结构扩展：新数据库包含descriptionItems字段', testDatabaseStructureExtension)) passed++; else failed++;
+  await cleanup();
+
+  if (await runTest('数据库迁移：旧数据库添加descriptionItems字段', testDatabaseMigration)) passed++; else failed++;
+  await cleanup();
+
+  if (await runTest('向后兼容：旧数据（只有descriptionPath）仍能正常读取', testBackwardCompatibility)) passed++; else failed++;
+  await cleanup();
+
+  if (await runTest('insert创建多个描述项', testInsertWithDescriptionItems)) passed++; else failed++;
+  await cleanup();
+
+  if (await runTest('update修改描述项', testUpdateDescriptionItems)) passed++; else failed++;
+  await cleanup();
+
+  if (await runTest('queryById返回元数据但不读取文件内容', testQueryByIdReturnsMetadataOnly)) passed++; else failed++;
   await cleanup();
 
   // 最终清理
