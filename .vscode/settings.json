@@ -15,5 +15,6 @@
     "**/*.backup.*": true,
     "**/*.backup": true
   }
+  // "files.insertFinalNewline": false,// 禁用自动添加末尾换行
+  // "files.trimFinalNewlines": true// 自动删除多余的末尾换行
 }
-
