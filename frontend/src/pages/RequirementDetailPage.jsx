@@ -455,11 +455,34 @@ function RequirementDetailPage() {
       })
       setEditData(defaultData)
       editForm.setFieldsValue(defaultData)
+      
       // 同步初始化descriptionItems状态
-      if (defaultData.descriptionItems && Array.isArray(defaultData.descriptionItems)) {
+      // 在添加模式下，自动创建一个处于编辑态的描述项
+      if (defaultData.descriptionItems && Array.isArray(defaultData.descriptionItems) && defaultData.descriptionItems.length > 0) {
         setDescriptionItems(defaultData.descriptionItems)
+        // 自动展开第一个描述项并设置为编辑态
+        const firstItem = defaultData.descriptionItems[0]
+        if (firstItem && firstItem.id) {
+          setExpandedKeys(new Set([firstItem.id]))
+          setNewItemEditing(firstItem.id)
+        }
       } else {
-        setDescriptionItems([])
+        // 如果没有描述项，创建一个新的
+        const generateTempId = () => `temp_desc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        const newItem = {
+          id: generateTempId(),
+          title: '描述项 1',
+          filePath: '',
+          content: ''
+        }
+        setDescriptionItems([newItem])
+        setExpandedKeys(new Set([newItem.id]))
+        setNewItemEditing(newItem.id)
+        // 同步更新 editData
+        setEditData(prev => ({
+          ...prev,
+          descriptionItems: [newItem]
+        }))
       }
     }
   }, [isAddMode, editForm])
