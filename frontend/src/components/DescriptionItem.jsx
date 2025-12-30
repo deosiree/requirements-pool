@@ -129,6 +129,13 @@ const DescriptionItem = memo(function DescriptionItem({
     setEditingContent(false)
   }, [content])
 
+  // 处理内容变化：使用 useCallback 包装，添加值比较避免不必要的更新
+  const handleContentChange = useCallback((newValue) => {
+    if (newValue !== contentValue) {
+      setContentValue(newValue)
+    }
+  }, [contentValue])
+
   // 处理删除
   const handleDelete = useCallback(async () => {
     if (onDelete) {
@@ -249,7 +256,7 @@ const DescriptionItem = memo(function DescriptionItem({
                 <div>
                   <MarkdownEditor
                     value={contentValue}
-                    onChange={setContentValue}
+                    onChange={handleContentChange}
                     mode="edit"
                   />
                 </div>

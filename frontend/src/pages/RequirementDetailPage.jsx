@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Card,
@@ -72,7 +72,10 @@ function RequirementDetailPage() {
   const [analyzing, setAnalyzing] = useState(false)
   const [editData, setEditData] = useState(null) // 控制编辑态的核心状态
   const [saving, setSaving] = useState(false)
-  const [activeTabKey, setActiveTabKey] = useState('detail') // 当前激活的tab
+  const [activeTabKey, setActiveTabKey] = useState(() => {
+    // 新增模式默认激活 basic tab，其他模式默认激活 detail tab
+    return id === 'add' ? 'basic' : 'detail'
+  }) // 当前激活的tab
   const editForm = Form.useForm()[0]
   const [tagOptions, setTagOptions] = useState([])
   const [categoryOptions, setCategoryOptions] = useState([{ label: '功能', value: '功能' }])
@@ -85,6 +88,7 @@ function RequirementDetailPage() {
   // 描述项管理状态
   const [expandedKeys, setExpandedKeys] = useState(new Set()) // 展开的描述项ID集合
   const [descriptionItems, setDescriptionItems] = useState([]) // 描述项列表
+  const descriptionItemsRef = useRef([]) // 使用 ref 存储 descriptionItems，避免依赖项循环
   const [newItemEditing, setNewItemEditing] = useState(null) // 跟踪新创建项，需要进入编辑态
   const [editingDescriptionItems, setEditingDescriptionItems] = useState(new Set()) // 跟踪正在编辑的描述项ID（只跟踪内容编辑态）
 
@@ -124,32 +128,19 @@ function RequirementDetailPage() {
     }
   }, [requirement])
 
+  // 同步更新 descriptionItemsRef
+  useEffect(() => {
+    descriptionItemsRef.current = descriptionItems
+  }, [descriptionItems])
+
   // 加载描述项内容（懒加载，带缓存）
   const loadDescriptionContent = useCallback(async (descId) => {
-    // 新增模式：从本地状态读取内容
-    if (isAddMode) {
-      const item = descriptionItems.find(i => i.id === descId)
-      if (item) {
-        const content = item.content || ''
-        // 更新缓存
-        setContentCache(prev => {
-          const newCache = new Map(prev)
-          newCache.set(descId, { content })
-          return newCache
-        })
-        return { content }
-      }
-      return null
-    }
-
-    if (!id) return null
-
-    // 检查缓存
+    // 1. 统一：先检查缓存（无论什么模式）
     if (contentCache.has(descId)) {
       return contentCache.get(descId)
     }
 
-    // 检查是否正在加载
+    // 2. 统一：检查是否正在加载
     if (loadingItems.has(descId)) {
       // 等待加载完成
       return new Promise((resolve) => {
@@ -164,6 +155,27 @@ function RequirementDetailPage() {
         }, 100)
       })
     }
+
+    // 3. 缓存未命中：根据模式加载数据
+    if (isAddMode) {
+      // 添加模式：从 ref 读取（避免依赖 descriptionItems）
+      const item = descriptionItemsRef.current.find(i => i.id === descId)
+      if (item) {
+        const result = { content: item.content || '' }
+        // 只在缓存未命中时更新缓存（避免循环）
+        setContentCache(prev => {
+          if (prev.has(descId)) return prev // 双重检查
+          const newCache = new Map(prev)
+          newCache.set(descId, result)
+          return newCache
+        })
+        return result
+      }
+      return null
+    }
+
+    // 编辑模式：从 API 加载
+    if (!id) return null
 
     // 开始加载
     setLoadingItems(prev => new Set(prev).add(descId))
@@ -190,7 +202,7 @@ function RequirementDetailPage() {
         return newSet
       })
     }
-  }, [id, isAddMode, contentCache, loadingItems, descriptionItems])
+  }, [id, isAddMode, contentCache, loadingItems])
 
   // 清除内容缓存（组件卸载时）
   const clearContentCache = useCallback(() => {
@@ -708,19 +720,26 @@ function RequirementDetailPage() {
         </Space>
       </div>
 
+      {/* 始终存在的隐藏 Form，确保 editForm 始终有连接，避免警告 */}
+      <Form form={editForm} style={{ display: 'none' }}>
+        <Form.Item>
+          <input type="hidden" />
+        </Form.Item>
+      </Form>
+
       {/* Tabs容器：不滚动，固定高度 */}
       <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         <Tabs
-          defaultActiveKey="detail"
+          defaultActiveKey={isAddMode ? 'basic' : 'detail'}
           activeKey={activeTabKey}
           onChange={(key) => setActiveTabKey(key)}
           style={{ flexShrink: 0 }}
           items={[
             {
               key: 'detail',
-              label: isAddMode ? '添加需求' : '需求详情',
+              label: '需求详情',
               children: editData ? (
-                <Card title={isAddMode ? '添加新需求' : '编辑需求'}>
+                <Card title="编辑需求详情">
                   <Form
                     form={editForm}
                     layout="vertical"
@@ -728,81 +747,7 @@ function RequirementDetailPage() {
                   // ✅ 移除 initialValues，避免 Form 内部比较时检测到循环引用
                   // 表单值通过 setFieldsValue 设置，见 useEffect
                   >
-                    {!isAddMode && requirement && (
-                      <>
-                        <Form.Item label="ID">
-                          <Input value={requirement.id} disabled style={{ color: 'rgba(0, 0, 0, 0.65)' }} />
-                        </Form.Item>
-                        <Form.Item label="创建时间">
-                          <Input value={dayjs(requirement.createdAt).format('YYYY-MM-DD HH:mm:ss')} disabled style={{ color: 'rgba(0, 0, 0, 0.65)' }} />
-                        </Form.Item>
-                        <Form.Item label="更新时间">
-                          <Input value={dayjs(requirement.updatedAt).format('YYYY-MM-DD HH:mm:ss')} disabled style={{ color: 'rgba(0, 0, 0, 0.65)' }} />
-                        </Form.Item>
-                      </>
-                    )}
-
-                    <Form.Item name="title" label={isAddMode ? '需求标题' : '标题'} rules={[{ required: true, message: '请输入需求标题' }]}>
-                      <Input placeholder="请输入需求标题" />
-                    </Form.Item>
-
-                    <Form.Item
-                      name="description"
-                      label="需求描述"
-                      getValueFromEvent={(value) => {
-                        // ✅ 确保 value 是字符串，避免循环引用
-                        return typeof value === 'string' ? value : String(value || '')
-                      }}
-                    >
-                      <MarkdownEditor mode="edit" />
-                    </Form.Item>
-
-                    <Form.Item name="category" label={isAddMode ? '需求分类' : '分类'} rules={[{ required: true, message: '请选择或输入分类' }]}>
-                      <Select
-                        mode="tags"
-                        style={{ width: '100%' }}
-                        placeholder="输入后回车添加分类，可下拉选择历史分类"
-                        options={categoryOptions}
-                      />
-                    </Form.Item>
-
-                    <Form.Item name="priority" label={isAddMode ? '初始优先级' : '优先级'} rules={[{ required: true }]}>
-                      <Select options={priorityOptions} />
-                    </Form.Item>
-
-                    {!isAddMode && (
-                      <Form.Item name="status" label="状态" rules={[{ required: true }]}>
-                        <Select options={statusOptions} />
-                      </Form.Item>
-                    )}
-
-                    <Form.Item name="affectedProjects" label={isAddMode ? '影响的项目' : '影响项目'}>
-                      <Select
-                        mode="tags"
-                        style={{ width: '100%' }}
-                        placeholder="输入后回车添加项目，可下拉选择历史项目"
-                        options={projectOptions}
-                      />
-                    </Form.Item>
-
-                    <Form.Item name="difficulty" label="难易程度">
-                      <Select options={difficultyOptions} />
-                    </Form.Item>
-
-                    <Form.Item name="tags" label="标签">
-                      <Select
-                        mode="tags"
-                        style={{ width: '100%' }}
-                        placeholder="输入后回车添加标签，可下拉选择历史标签"
-                        options={tagOptions}
-                      />
-                    </Form.Item>
-
-                    <Form.Item name="notes" label="备注">
-                      <Input.TextArea rows={3} placeholder="其他需要记录的信息" />
-                    </Form.Item>
-
-                    {/* 描述项管理：新增模式和编辑模式都显示 */}
+                    {/* 描述项管理：只显示描述项列表，不显示基本信息 */}
                     <Form.Item label="需求描述项">
                       <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.65)' }}>描述项列表</span>
@@ -842,14 +787,7 @@ function RequirementDetailPage() {
               ) : (
                 // 浏览态：只在非添加模式且有 requirement 数据时显示
                 !isAddMode && requirement ? (
-                  <>
-                    {/* 隐藏的 Form 用于连接 form 实例，避免警告 */}
-                    <Form form={editForm} style={{ display: 'none' }}>
-                      <Form.Item>
-                        <input type="hidden" />
-                      </Form.Item>
-                    </Form>
-                    <Card>
+                  <Card>
                       <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <h3 style={{ margin: 0 }}>需求描述</h3>
                         <Button type="primary" onClick={handleCreateDescriptionItem}>
@@ -892,22 +830,73 @@ function RequirementDetailPage() {
                         </div>
                       )}
                     </Card>
-                  </>
-                ) : (
-                  // 添加模式下，如果 editData 为 null，显示隐藏表单避免警告
-                  <Form form={editForm} style={{ display: 'none' }}>
-                    <Form.Item>
-                      <input type="hidden" />
-                    </Form.Item>
-                  </Form>
-                )
+                ) : null
               )
             },
-            ...(isAddMode ? [] : [
-              {
-                key: 'basic',
-                label: '基本信息',
-                children: requirement ? (
+            {
+              key: 'basic',
+              label: '基本信息',
+              children: isAddMode ? (
+                // 新增模式：显示编辑表单，所有字段可编辑
+                editData ? (
+                  <Card title="添加新需求">
+                    <Form
+                      form={editForm}
+                      layout="vertical"
+                      onFinish={handleSubmit}
+                    >
+                      <Form.Item name="title" label="需求标题" rules={[{ required: true, message: '请输入需求标题' }]}>
+                        <Input placeholder="请输入需求标题" />
+                      </Form.Item>
+
+                      <Form.Item name="category" label="需求分类" rules={[{ required: true, message: '请选择或输入分类' }]}>
+                        <Select
+                          mode="tags"
+                          style={{ width: '100%' }}
+                          placeholder="输入后回车添加分类，可下拉选择历史分类"
+                          options={categoryOptions}
+                        />
+                      </Form.Item>
+
+                      <Form.Item name="priority" label="初始优先级" rules={[{ required: true }]}>
+                        <Select options={priorityOptions} />
+                      </Form.Item>
+
+                      <Form.Item name="affectedProjects" label="影响的项目">
+                        <Select
+                          mode="tags"
+                          style={{ width: '100%' }}
+                          placeholder="输入后回车添加项目，可下拉选择历史项目"
+                          options={projectOptions}
+                        />
+                      </Form.Item>
+
+                      <Form.Item name="difficulty" label="难易程度">
+                        <Select options={difficultyOptions} />
+                      </Form.Item>
+
+                      <Form.Item name="tags" label="标签">
+                        <Select
+                          mode="tags"
+                          style={{ width: '100%' }}
+                          placeholder="输入后回车添加标签，可下拉选择历史标签"
+                          options={tagOptions}
+                        />
+                      </Form.Item>
+
+                      <Form.Item name="notes" label="备注">
+                        <Input.TextArea rows={3} placeholder="其他需要记录的信息" />
+                      </Form.Item>
+                    </Form>
+                  </Card>
+                ) : (
+                  <Card>
+                    <Alert message="加载中..." type="info" />
+                  </Card>
+                )
+              ) : (
+                // 编辑/浏览模式：根据 editData 判断显示编辑表单还是浏览态
+                requirement ? (
                   editData && activeTabKey === 'basic' ? (
                     <Card title="编辑基本信息">
                       <Form
@@ -1033,7 +1022,9 @@ function RequirementDetailPage() {
                     <Alert message="加载中..." type="info" />
                   </Card>
                 )
-              },
+              )
+            },
+            ...(isAddMode ? [] : [
               {
                 key: 'analysis',
                 label: '分析报告',

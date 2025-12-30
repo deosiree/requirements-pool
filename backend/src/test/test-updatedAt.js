@@ -444,5 +444,3 @@ process.on('SIGINT', async () => {
 });
 
 runTests();
-
-

@@ -233,5 +233,3 @@ console.log('\n💡 提示：');
 console.log('  - 使用浏览器开发者工具（F12）可以查看网络请求和状态变化');
 console.log('  - 检查 sessionStorage 中的 requirements_list_state 可以查看排序状态缓存');
 console.log('  - 检查后端数据文件可以验证 updatedAt 是否已保存');
-
-

@@ -451,6 +451,3 @@ netstat -ano | findstr :5173
 | 查看进程详情 | `tasklist \| findstr PID` | `ps aux \| grep PID` |
 | 终止进程 | `taskkill /PID PID /F` | `kill -9 PID` |
 | 终止进程（按名称） | `taskkill /IM 进程名 /F` | `pkill 进程名` 或 `killall 进程名` |
-
-
-
