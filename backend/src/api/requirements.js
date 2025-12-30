@@ -34,6 +34,41 @@ function registerRequirementsRoutes(apiRouter, manager) {
   });
 
   /**
+   * 批量根据ID获取需求
+   * POST /api/requirements/batch-query
+   */
+  apiRouter.post('/api/requirements/batch-query', {
+    handler: async (params, body) => {
+      const { ids } = body;
+      
+      // 参数验证
+      if (!ids || !Array.isArray(ids)) {
+        throw new Error('请求体必须包含 ids 数组字段');
+      }
+
+      // 如果存储适配器支持批量查询，使用批量查询
+      if (manager.storage.queryByIds) {
+        return await manager.storage.queryByIds(ids);
+      } else {
+        // 否则循环查询（向后兼容）
+        const results = [];
+        for (const id of ids) {
+          try {
+            const requirement = await manager.getRequirementById(id);
+            if (requirement) {
+              results.push(requirement);
+            }
+          } catch (error) {
+            // 忽略不存在的ID
+          }
+        }
+        return results;
+      }
+    },
+    errorStatus: 400
+  });
+
+  /**
    * 添加新需求
    * POST /api/requirements
    */
@@ -65,6 +100,32 @@ function registerRequirementsRoutes(apiRouter, manager) {
     },
     responseTransform: () => undefined, // 删除操作不返回 data 字段
     successMessage: '需求删除成功',
+    errorStatus: 400
+  });
+
+  /**
+   * 批量删除需求（POST方式，兼容性更好）
+   * POST /api/requirements/batch-delete
+   */
+  apiRouter.post('/api/requirements/batch-delete', {
+    handler: async (params, body) => {
+      const { ids } = body;
+      
+      // 参数验证
+      if (!ids || !Array.isArray(ids)) {
+        throw new Error('请求体必须包含 ids 数组字段');
+      }
+
+      const result = await manager.deleteRequirements(ids);
+      
+      // 返回删除结果
+      return {
+        deletedCount: result.deletedCount,
+        failedIds: result.failedIds,
+        totalRequested: result.totalRequested
+      };
+    },
+    successMessage: '批量删除成功',
     errorStatus: 400
   });
 

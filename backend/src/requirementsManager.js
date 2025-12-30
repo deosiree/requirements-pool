@@ -171,6 +171,93 @@ class RequirementsManager {
     }
   }
 
+  // 批量删除需求
+  async deleteRequirements(ids) {
+    // 参数验证
+    if (!Array.isArray(ids)) {
+      throw new Error('ids 必须是一个数组');
+    }
+
+    // 空数组直接返回
+    if (ids.length === 0) {
+      return { deletedCount: 0, failedIds: [], totalRequested: 0 };
+    }
+
+    // 去重
+    const uniqueIds = [...new Set(ids)];
+    const failedIds = [];
+    let deletedCount = 0;
+
+    // 检测存储类型：如果支持 deleteBatch 方法，使用批量删除
+    if (this.storage.deleteBatch) {
+      // 数据库存储：使用批量删除方法（性能优化）
+      const result = await this.storage.deleteBatch(uniqueIds);
+      return result;
+    } else if (this.storage.delete) {
+      // 如果存储适配器不支持批量删除，但支持单条删除，循环调用（向后兼容）
+      for (const id of uniqueIds) {
+        try {
+          await this.deleteRequirement(id);
+          deletedCount++;
+        } catch (error) {
+          failedIds.push(id);
+          console.warn(`删除需求失败 (${id}):`, error.message);
+        }
+      }
+    } else {
+      // 文件存储：一次性加载、过滤、保存，避免多次文件操作
+      const data = await this.storage.loadAll();
+      const idsSet = new Set(uniqueIds);
+      const requirementsToDelete = [];
+      
+      // 过滤出需要删除的需求
+      const filteredRequirements = data.requirements.filter(req => {
+        if (idsSet.has(req.id)) {
+          requirementsToDelete.push(req);
+          return false; // 从数组中移除
+        }
+        return true; // 保留
+      });
+
+      deletedCount = requirementsToDelete.length;
+      
+      // 更新 requirements 数组
+      data.requirements = filteredRequirements;
+      
+      // 更新元数据
+      data.metadata.totalCount = data.requirements.length;
+      data.metadata.lastUpdated = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      
+      // 保存更新后的数据
+      await this.storage.saveAll(data);
+      
+      // 删除对应的 Markdown 文件
+      if (this.storage.deleteDescription) {
+        for (const requirement of requirementsToDelete) {
+          try {
+            await this.storage.deleteDescription(requirement.id);
+          } catch (error) {
+            console.warn(`删除 Markdown 文件失败 (${requirement.id}):`, error.message);
+          }
+        }
+      }
+
+      // 检查是否有未找到的ID
+      const foundIds = new Set(requirementsToDelete.map(req => req.id));
+      for (const id of uniqueIds) {
+        if (!foundIds.has(id)) {
+          failedIds.push(id);
+        }
+      }
+    }
+
+    return {
+      deletedCount,
+      failedIds,
+      totalRequested: uniqueIds.length
+    };
+  }
+
   // 生成描述项ID
   generateDescriptionId() {
     return `desc_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;

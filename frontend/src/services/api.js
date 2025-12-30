@@ -46,6 +46,10 @@ export const requirementsAPI = {
   // 删除需求
   delete: (id) => api.delete(`/requirements/${id}`),
   
+  // 批量删除需求
+  // 注意：由于Express对DELETE请求body的支持不一致，改用POST方法确保兼容性
+  deleteBatch: (ids) => api.post('/requirements/batch-delete', { ids }),
+  
   // 分析需求
   analyze: (id) => api.get(`/requirements/${id}/analyze`),
   

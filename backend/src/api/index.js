@@ -33,7 +33,25 @@ function createApp() {
   app.use(cors());
   
   // express.json() 中间件：解析 JSON 格式的请求体
+  // Express 5.x 的 express.json() 应该支持所有HTTP方法，包括DELETE
   app.use(express.json());
+  
+  // 调试中间件：打印DELETE请求的详细信息（开发环境）
+  if (process.env.NODE_ENV !== 'production') {
+    app.use((req, res, next) => {
+      if (req.method === 'DELETE' && req.path.includes('/batch')) {
+        console.log('DELETE请求调试信息:', {
+          path: req.path,
+          contentType: req.headers['content-type'],
+          body: req.body,
+          bodyType: typeof req.body,
+          bodyKeys: req.body ? Object.keys(req.body) : [],
+          query: req.query
+        });
+      }
+      next();
+    });
+  }
 
   // ==================== 初始化业务逻辑模块 ====================
   

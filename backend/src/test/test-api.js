@@ -21,6 +21,16 @@ const API_BASE = `${BASE_URL}/api/requirements`;
 // 测试工具函数
 function makeRequest(options, data = null) {
   return new Promise((resolve, reject) => {
+    // 确保headers对象存在
+    if (!options.headers) {
+      options.headers = {};
+    }
+    
+    // 如果有数据，设置Content-Type
+    if (data) {
+      options.headers['Content-Type'] = 'application/json';
+    }
+    
     const req = http.request(options, (res) => {
       let body = '';
       res.on('data', (chunk) => { body += chunk; });
@@ -34,6 +44,8 @@ function makeRequest(options, data = null) {
       });
     });
     req.on('error', reject);
+    
+    // 如果有数据，先写入body，再结束请求
     if (data) {
       req.write(JSON.stringify(data));
     }
@@ -171,6 +183,129 @@ async function testDeleteRequirement() {
   console.log(`  状态码: ${result.status}`);
   console.log(`  消息: ${result.data.message || 'N/A'}`);
   return result.status === 200 && result.data.success === true;
+}
+
+async function testBatchDeleteRequirements() {
+  console.log('\n🗑️  测试：批量删除需求');
+  // 先创建多个测试需求
+  const testRequirements = [];
+  for (let i = 0; i < 3; i++) {
+    const testReq = {
+      title: `批量删除测试需求 ${i + 1} - ${Date.now()}`,
+      description: '用于测试批量删除功能',
+      category: '功能',
+      priority: '中'
+    };
+    const createResult = await makeRequest({
+      hostname: 'localhost',
+      port: 3000,
+      path: '/api/requirements',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    }, testReq);
+    
+    if (createResult.status === 201 && createResult.data.data?.id) {
+      testRequirements.push(createResult.data.data.id);
+    }
+  }
+  
+  if (testRequirements.length < 2) {
+    console.log('  ⚠️  无法创建足够的测试需求');
+    return false;
+  }
+  
+  // 批量删除（保留第一个，删除其他）
+  const idsToDelete = testRequirements.slice(1);
+  const result = await makeRequest({
+    hostname: 'localhost',
+    port: 3000,
+    path: '/api/requirements/batch-delete',
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  }, { ids: idsToDelete });
+  
+  console.log(`  状态码: ${result.status}`);
+  console.log(`  删除数量: ${result.data.data?.deletedCount || 'N/A'}`);
+  console.log(`  失败ID数量: ${result.data.data?.failedIds?.length || 0}`);
+  console.log(`  消息: ${result.data.message || 'N/A'}`);
+  
+  // 验证删除成功
+  if (result.status === 200 && result.data.success === true) {
+    const deletedCount = result.data.data?.deletedCount || 0;
+    const shouldDelete = idsToDelete.length;
+    return deletedCount === shouldDelete && result.data.data?.failedIds?.length === 0;
+  }
+  
+  return false;
+}
+
+async function testBatchDeleteEmptyArray() {
+  console.log('\n🗑️  测试：批量删除空数组');
+  const result = await makeRequest({
+    hostname: 'localhost',
+    port: 3000,
+    path: '/api/requirements/batch',
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  }, { ids: [] });
+  
+  console.log(`  状态码: ${result.status}`);
+  console.log(`  删除数量: ${result.data.data?.deletedCount || 'N/A'}`);
+  return result.status === 200 && result.data.success === true && result.data.data?.deletedCount === 0;
+}
+
+async function testBatchDeleteInvalidIds() {
+  console.log('\n🗑️  测试：批量删除无效ID');
+  // 先创建一个需求
+  const testReq = {
+    title: `无效ID测试需求 - ${Date.now()}`,
+    description: '用于测试无效ID处理',
+    category: '功能',
+    priority: '中'
+  };
+  const createResult = await makeRequest({
+    hostname: 'localhost',
+    port: 3000,
+    path: '/api/requirements',
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  }, testReq);
+  
+  if (createResult.status !== 201 || !createResult.data.data?.id) {
+    console.log('  ⚠️  无法创建测试需求');
+    return false;
+  }
+  
+  const validId = createResult.data.data.id;
+  
+  // 批量删除：包含存在的ID和不存在的ID
+  const idsToDelete = [validId, 'non-existent-id-1', 'non-existent-id-2'];
+  const result = await makeRequest({
+    hostname: 'localhost',
+    port: 3000,
+    path: '/api/requirements/batch',
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  }, { ids: idsToDelete });
+  
+  console.log(`  状态码: ${result.status}`);
+  console.log(`  删除数量: ${result.data.data?.deletedCount || 'N/A'}`);
+  console.log(`  失败ID数量: ${result.data.data?.failedIds?.length || 'N/A'}`);
+  
+  return result.status === 200 && 
+         result.data.success === true && 
+         result.data.data?.deletedCount === 1 && 
+         result.data.data?.failedIds?.length === 2;
 }
 
 async function testGetRequirementNotFound() {
@@ -361,6 +496,9 @@ async function runTests() {
     { name: '根据ID获取需求', fn: testGetRequirementById, category: '需求 CRUD' },
     { name: '更新需求', fn: testUpdateRequirement, category: '需求 CRUD' },
     { name: '删除需求', fn: testDeleteRequirement, category: '需求 CRUD' },
+    { name: '批量删除需求', fn: testBatchDeleteRequirements, category: '需求 CRUD' },
+    { name: '批量删除空数组', fn: testBatchDeleteEmptyArray, category: '需求 CRUD' },
+    { name: '批量删除无效ID', fn: testBatchDeleteInvalidIds, category: '错误处理' },
     { name: '获取不存在的需求（404）', fn: testGetRequirementNotFound, category: '错误处理' },
     
     // 分析任务

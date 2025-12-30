@@ -373,6 +373,98 @@ class DatabaseStorageAdapter extends StorageInterface {
   }
 
   /**
+   * 批量删除需求
+   * @param {Array<string>} ids - 需求ID数组
+   * @returns {Promise<Object>} 删除结果 { deletedCount, failedIds, totalRequested }
+   */
+  async deleteBatch(ids) {
+    if (!this.db) {
+      await this.initialize();
+    }
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return { deletedCount: 0, failedIds: [], totalRequested: 0 };
+    }
+
+    // 去重
+    const uniqueIds = [...new Set(ids)];
+    const failedIds = [];
+
+    // 批量查询所有需要删除的需求，获取 descriptionItems（使用批量查询优化性能）
+    let requirementsToDelete = [];
+    try {
+      requirementsToDelete = await this.queryByIds(uniqueIds);
+      
+      // 找出不存在的ID
+      const foundIds = new Set(requirementsToDelete.map(req => req.id));
+      for (const id of uniqueIds) {
+        if (!foundIds.has(id)) {
+          failedIds.push(id);
+        }
+      }
+    } catch (error) {
+      // 如果批量查询失败，所有ID都标记为失败
+      console.error('批量查询需求失败:', error.message);
+      failedIds.push(...uniqueIds);
+    }
+
+    // 如果没有需要删除的需求，直接返回
+    if (requirementsToDelete.length === 0) {
+      return {
+        deletedCount: 0,
+        failedIds,
+        totalRequested: uniqueIds.length
+      };
+    }
+
+    // 使用事务批量删除数据库记录（使用 IN 子句一次性删除）
+    const idsToDelete = requirementsToDelete.map(req => req.id);
+    
+    // 使用 IN 子句一次性删除所有记录，性能更好
+    const placeholders = idsToDelete.map(() => '?').join(',');
+    const deleteSql = `DELETE FROM ${this.config.tableName} WHERE id IN (${placeholders})`;
+    
+    const transaction = this.db.transaction((idsArray) => {
+      const deleteStmt = this.db.prepare(deleteSql);
+      deleteStmt.run(...idsArray);
+    });
+
+    try {
+      // 执行事务批量删除
+      transaction(idsToDelete);
+
+      // 删除对应的 Markdown 文件（文件删除失败不影响数据库操作）
+      for (const requirement of requirementsToDelete) {
+        try {
+          // 删除所有描述项文件
+          if (requirement.descriptionItems && Array.isArray(requirement.descriptionItems)) {
+            for (const item of requirement.descriptionItems) {
+              try {
+                await this.markdownManager.deleteDescriptionItem(requirement.id, item.id);
+              } catch (error) {
+                console.warn(`删除描述项文件失败 (${requirement.id}-${item.id}):`, error.message);
+              }
+            }
+          }
+          
+          // 向后兼容：删除旧的description文件
+          await this.markdownManager.deleteDescription(requirement.id);
+        } catch (error) {
+          console.warn(`删除 Markdown 文件失败 (${requirement.id}):`, error.message);
+        }
+      }
+
+      return {
+        deletedCount: requirementsToDelete.length,
+        failedIds,
+        totalRequested: uniqueIds.length
+      };
+    } catch (error) {
+      throw new Error(`批量删除失败: ${error.message}`);
+    }
+  }
+
+  /**
    * 加载所有需求数据
    * 从数据库查询，并读取对应的 Markdown 文件内容
    * @param {boolean} includeDescription - 是否读取 description 文件，默认 false
@@ -590,6 +682,78 @@ class DatabaseStorageAdapter extends StorageInterface {
   }
 
   /**
+   * 处理向后兼容：迁移旧的 descriptionPath 格式到 descriptionItems
+   * @param {Object} row - 数据库行对象
+   * @param {Object} requirement - 需求对象
+   * @returns {Promise<Object>} 处理后的需求对象
+   */
+  async _handleBackwardCompatibility(row, requirement) {
+    // 向后兼容：如果只有descriptionPath（没有descriptionItems），执行迁移
+    if ((!row.descriptionItems || row.descriptionItems.trim() === '') && row.descriptionPath) {
+      // 读取旧的描述文件内容
+      const oldDescription = await this.markdownManager.readDescription(row.id);
+      
+      // 执行迁移：创建描述项文件和更新数据库
+      const descId = 'desc_default';
+      const descriptionItem = {
+        id: descId,
+        title: '需求描述',
+        filePath: this.markdownManager.getDescriptionItemPath(row.id, descId)
+      };
+      
+      // 创建新的描述项文件
+      await this.markdownManager.writeDescriptionItem(row.id, descId, oldDescription);
+      
+      // 更新数据库，写入 descriptionItems
+      const updateStmt = this.db.prepare(`UPDATE ${this.config.tableName} SET descriptionItems = ? WHERE id = ?`);
+      updateStmt.run(JSON.stringify([descriptionItem]), row.id);
+      
+      // 更新返回的需求对象
+      requirement.descriptionItems = [descriptionItem];
+      requirement.description = '';
+    } else {
+      // 新格式：不读取descriptionItems的文件内容（懒加载）
+      // descriptionItems只包含元数据（id、title、filePath）
+      requirement.description = '';
+    }
+    
+    return requirement;
+  }
+
+  /**
+   * 批量根据ID获取需求
+   * @param {Array<string>} ids - 需求ID数组
+   * @returns {Promise<Array>} 需求数组（不存在的ID会被跳过）
+   */
+  async queryByIds(ids) {
+    if (!this.db) {
+      await this.initialize();
+    }
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return [];
+    }
+
+    // 去重
+    const uniqueIds = [...new Set(ids)];
+
+    // 使用 IN 子句批量查询
+    const placeholders = uniqueIds.map(() => '?').join(',');
+    const stmt = this.db.prepare(
+      `SELECT * FROM ${this.config.tableName} WHERE id IN (${placeholders})`
+    );
+    const rows = stmt.all(...uniqueIds);
+
+    // 转换为需求对象并处理向后兼容
+    const requirements = await Promise.all(rows.map(async (row) => {
+      const requirement = this._rowToRequirement(row);
+      return await this._handleBackwardCompatibility(row, requirement);
+    }));
+
+    return requirements;
+  }
+
+  /**
    * 根据 ID 查询单个需求（使用主键索引）
    * 返回descriptionItems元数据，但不读取文件内容（实现懒加载）
    * 向后兼容：如果只有descriptionPath，仍然读取description内容
@@ -611,36 +775,8 @@ class DatabaseStorageAdapter extends StorageInterface {
     // 转换为需求对象（包含descriptionItems元数据，但不读取文件内容）
     const requirement = this._rowToRequirement(row);
     
-    // 向后兼容：如果只有descriptionPath（没有descriptionItems），执行迁移
-    if ((!row.descriptionItems || row.descriptionItems.trim() === '') && row.descriptionPath) {
-      // 读取旧的描述文件内容
-      const oldDescription = await this.markdownManager.readDescription(id);
-      
-      // 执行迁移：创建描述项文件和更新数据库
-      const descId = 'desc_default';
-      const descriptionItem = {
-        id: descId,
-        title: '需求描述',
-        filePath: this.markdownManager.getDescriptionItemPath(id, descId)
-      };
-      
-      // 创建新的描述项文件
-      await this.markdownManager.writeDescriptionItem(id, descId, oldDescription);
-      
-      // 更新数据库，写入 descriptionItems
-      const updateStmt = this.db.prepare(`UPDATE ${this.config.tableName} SET descriptionItems = ? WHERE id = ?`);
-      updateStmt.run(JSON.stringify([descriptionItem]), id);
-      
-      // 更新返回的需求对象
-      requirement.descriptionItems = [descriptionItem];
-      requirement.description = '';
-    } else {
-      // 新格式：不读取descriptionItems的文件内容（懒加载）
-      // descriptionItems只包含元数据（id、title、filePath）
-      requirement.description = '';
-    }
-    
-    return requirement;
+    // 处理向后兼容
+    return await this._handleBackwardCompatibility(row, requirement);
   }
 
   /**

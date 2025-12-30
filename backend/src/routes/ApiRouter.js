@@ -81,6 +81,20 @@ class ApiRouter {
         const body = req.body || {};
         const query = req.query || {};
 
+        // 调试日志（仅在开发环境）
+        if (process.env.NODE_ENV !== 'production' && req.method === 'DELETE' && req.path.includes('/batch')) {
+          console.log('批量删除请求调试:', {
+            method: req.method,
+            path: req.path,
+            body: body,
+            bodyType: typeof body,
+            bodyKeys: body ? Object.keys(body) : [],
+            query: query,
+            contentType: req.headers['content-type'],
+            rawBody: req.body
+          });
+        }
+
         // 调用业务逻辑处理函数
         const result = await routeConfig.handler(params, body, query);
 

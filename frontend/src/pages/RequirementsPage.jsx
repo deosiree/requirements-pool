@@ -129,6 +129,11 @@ function RequirementsPage() {
     }
   })
 
+  // 选中状态管理（使用 Set 存储所有选中的需求ID，跨分页保持）
+  const [selectedRowKeys, setSelectedRowKeys] = useState(() => {
+    return new Set()
+  })
+
   const loadRequirements = useCallback(async () => {
     setLoading(true)
     try {
@@ -194,6 +199,37 @@ function RequirementsPage() {
       loadRequirements()
     } catch (error) {
       message.error('删除失败')
+    }
+  }
+
+  // 批量删除处理函数
+  const handleBatchDelete = async () => {
+    if (selectedRowKeys.size === 0) {
+      message.warning('请先选择要删除的需求')
+      return
+    }
+
+    try {
+      const ids = Array.from(selectedRowKeys)
+      const result = await requirementsAPI.deleteBatch(ids)
+      
+      if (result.data) {
+        const { deletedCount, failedIds } = result.data
+        if (failedIds && failedIds.length > 0) {
+          message.warning(`成功删除 ${deletedCount} 条需求，${failedIds.length} 条删除失败`)
+        } else {
+          message.success(`成功删除 ${deletedCount} 条需求`)
+        }
+      } else {
+        message.success('批量删除成功')
+      }
+      
+      // 清空选中状态
+      setSelectedRowKeys(new Set())
+      // 重新加载数据
+      loadRequirements()
+    } catch (error) {
+      message.error('批量删除失败')
     }
   }
 
@@ -425,6 +461,24 @@ function RequirementsPage() {
 
     return sorted
   })()
+
+  // 计算当前页显示的数据
+  const currentPageData = (() => {
+    const start = (pagination.current - 1) * pagination.pageSize
+    const end = start + pagination.pageSize
+    return sortedAndFilteredRequirements.slice(start, end)
+  })()
+
+  // 选中所有过滤后的数据（selections 下拉菜单使用）
+  const selectAllEntry = useCallback(() => {
+    const allIds = sortedAndFilteredRequirements.map(req => req.id)
+    setSelectedRowKeys(new Set(allIds))
+  }, [sortedAndFilteredRequirements])
+
+  // 清空所有选中项（selections 下拉菜单使用）
+  const clearAllEntry = useCallback(() => {
+    setSelectedRowKeys(new Set())
+  }, [])
 
   // 根据当前需求列表生成选项
   const tagOptions = Array.from(
@@ -1000,6 +1054,18 @@ function RequirementsPage() {
         <Button onClick={handleResetFilters}>
           重置筛选
         </Button>
+        {selectedRowKeys.size > 0 && (
+          <Popconfirm
+            title={`确定要删除选中的 ${selectedRowKeys.size} 条需求吗？`}
+            onConfirm={handleBatchDelete}
+            okText="确定"
+            cancelText="取消"
+          >
+            <Button type="primary" danger>
+              批量删除 ({selectedRowKeys.size})
+            </Button>
+          </Popconfirm>
+        )}
         <Button type="primary" onClick={() => navigate('/requirements/add')}>
           添加需求
         </Button>
@@ -1014,6 +1080,45 @@ function RequirementsPage() {
           dataSource={sortedAndFilteredRequirements}
           rowKey="id"
           loading={loading}
+          rowSelection={{
+            selectedRowKeys: currentPageData.map(req => req.id).filter(id => selectedRowKeys.has(id)),
+            onSelect: (record, selected) => {
+              const newSet = new Set(selectedRowKeys)
+              if (selected) {
+                newSet.add(record.id)
+              } else {
+                newSet.delete(record.id)
+              }
+              setSelectedRowKeys(newSet)
+            },
+            onSelectAll: (selected, selectedRows, changeRows) => {
+              const newSet = new Set(selectedRowKeys)
+              if (selected) {
+                // 全选当前页：将当前页所有ID添加到集合
+                currentPageData.forEach(req => newSet.add(req.id))
+              } else {
+                // 取消全选当前页：从集合中移除当前页所有ID
+                currentPageData.forEach(req => newSet.delete(req.id))
+              }
+              setSelectedRowKeys(newSet)
+            },
+            onChange: (selectedKeys, selectedRows) => {
+              // 这个回调主要用于处理 selections 下拉菜单
+              // 但我们已经通过 onSelect 和 onSelectAll 处理了
+            },
+            selections: [
+              {
+                key: 'selectAll',
+                text: '全部选择',
+                onSelect: selectAllEntry,
+              },
+              {
+                key: 'clearAll',
+                text: '取消选择',
+                onSelect: clearAllEntry,
+              },
+            ],
+          }}
           scroll={{
             x: 1200,
             y: 'calc(100vh - 64px - 48px - 65px - 64px - 32px - 100px)' 

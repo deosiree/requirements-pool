@@ -147,7 +147,6 @@ async function testFileStorageUsesBulkOperations() {
 
     // 清理
     await fs.remove(testJsonPath);
-  }
 }
 
 async function testGetAllRequirementsDoesNotLoadDescription() {
@@ -210,6 +209,206 @@ async function testGetAllRequirementsDoesNotLoadDescription() {
     await fs.remove(testDescriptionsDir);
 }
 
+// ==================== 批量删除测试 ====================
+
+async function testBatchDeleteRequirementsDatabaseStorage() {
+  // 创建临时测试配置
+  const testDbPath = path.join(__dirname, '../requirements/test_batch_delete_db.db');
+  const testDescriptionsDir = path.join(__dirname, '../requirements/test_batch_delete_descriptions');
+  
+  // 清理
+  if (await fs.pathExists(testDbPath)) {
+    await fs.remove(testDbPath);
+  }
+  if (await fs.pathExists(testDescriptionsDir)) {
+    await fs.remove(testDescriptionsDir);
+  }
+
+  const testConfig = {
+    database: {
+      path: testDbPath,
+      descriptionsDir: testDescriptionsDir,
+      tableName: 'requirements'
+    }
+  };
+
+  const storage = new DatabaseStorageAdapter(testConfig);
+  const manager = new RequirementsManager();
+  manager.storage = storage;
+  await manager.storage.initialize();
+
+  // 创建多个测试需求
+  const req1 = await manager.addRequirement({ title: '需求1', category: '功能' });
+  const req2 = await manager.addRequirement({ title: '需求2', category: '功能' });
+  const req3 = await manager.addRequirement({ title: '需求3', category: '功能' });
+
+  // 批量删除部分需求
+  const result = await manager.deleteRequirements([req1.id, req3.id]);
+
+  assert(result.deletedCount === 2, '应该删除2条需求');
+  assert(result.failedIds.length === 0, '不应该有失败的ID');
+  assert(result.totalRequested === 2, '请求总数应该是2');
+
+  // 验证删除成功，其他需求保留
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 1, '应该只剩下1条需求');
+  assert(allReqs[0].id === req2.id, '应该保留req2');
+
+  // 清理
+  manager.storage.close();
+  await fs.remove(testDbPath);
+  await fs.remove(testDescriptionsDir);
+}
+
+async function testBatchDeleteRequirementsFileStorage() {
+  // 创建临时测试配置
+  const testJsonPath = path.join(__dirname, '../requirements/test_batch_delete_file.json');
+  const testJsonDir = path.dirname(testJsonPath);
+  
+  // 清理
+  if (await fs.pathExists(testJsonPath)) {
+    await fs.remove(testJsonPath);
+  }
+
+  const testConfig = {
+    fileStorage: {
+      requirementsPath: testJsonPath,
+      requirementsDir: testJsonDir
+    }
+  };
+
+  const storage = new FileStorageAdapter(testConfig);
+  const manager = new RequirementsManager();
+  manager.storage = storage;
+  await manager.storage.initialize();
+
+  // 创建多个测试需求
+  const req1 = await manager.addRequirement({ title: '需求1', category: '功能' });
+  const req2 = await manager.addRequirement({ title: '需求2', category: '功能' });
+  const req3 = await manager.addRequirement({ title: '需求3', category: '功能' });
+
+  // 批量删除部分需求
+  const result = await manager.deleteRequirements([req1.id, req3.id]);
+
+  assert(result.deletedCount === 2, '应该删除2条需求');
+  assert(result.failedIds.length === 0, '不应该有失败的ID');
+  assert(result.totalRequested === 2, '请求总数应该是2');
+
+  // 验证删除成功，其他需求保留
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 1, '应该只剩下1条需求');
+  assert(allReqs[0].id === req2.id, '应该保留req2');
+
+  // 清理
+  await fs.remove(testJsonPath);
+}
+
+async function testBatchDeleteEmptyArray() {
+  const manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 测试空数组
+  const result = await manager.deleteRequirements([]);
+
+  assert(result.deletedCount === 0, '删除数量应该是0');
+  assert(result.failedIds.length === 0, '失败ID数量应该是0');
+  assert(result.totalRequested === 0, '请求总数应该是0');
+}
+
+async function testBatchDeleteNonExistentIds() {
+  // 创建临时测试配置
+  const testDbPath = path.join(__dirname, '../requirements/test_batch_delete_nonexistent.db');
+  const testDescriptionsDir = path.join(__dirname, '../requirements/test_batch_delete_nonexistent_descriptions');
+  
+  // 清理
+  if (await fs.pathExists(testDbPath)) {
+    await fs.remove(testDbPath);
+  }
+  if (await fs.pathExists(testDescriptionsDir)) {
+    await fs.remove(testDescriptionsDir);
+  }
+
+  const testConfig = {
+    database: {
+      path: testDbPath,
+      descriptionsDir: testDescriptionsDir,
+      tableName: 'requirements'
+    }
+  };
+
+  const storage = new DatabaseStorageAdapter(testConfig);
+  const manager = new RequirementsManager();
+  manager.storage = storage;
+  await manager.storage.initialize();
+
+  // 创建一个测试需求
+  const req1 = await manager.addRequirement({ title: '需求1', category: '功能' });
+
+  // 批量删除：包含存在的ID和不存在的ID
+  const result = await manager.deleteRequirements([req1.id, 'non-existent-id-1', 'non-existent-id-2']);
+
+  assert(result.deletedCount === 1, '应该删除1条需求');
+  assert(result.failedIds.length === 2, '应该有2个失败的ID');
+  assert(result.totalRequested === 3, '请求总数应该是3');
+
+  // 验证存在的需求已删除
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 0, '应该没有需求了');
+
+  // 清理
+  manager.storage.close();
+  await fs.remove(testDbPath);
+  await fs.remove(testDescriptionsDir);
+}
+
+async function testBatchDeleteAllRequirements() {
+  // 创建临时测试配置
+  const testDbPath = path.join(__dirname, '../requirements/test_batch_delete_all.db');
+  const testDescriptionsDir = path.join(__dirname, '../requirements/test_batch_delete_all_descriptions');
+  
+  // 清理
+  if (await fs.pathExists(testDbPath)) {
+    await fs.remove(testDbPath);
+  }
+  if (await fs.pathExists(testDescriptionsDir)) {
+    await fs.remove(testDescriptionsDir);
+  }
+
+  const testConfig = {
+    database: {
+      path: testDbPath,
+      descriptionsDir: testDescriptionsDir,
+      tableName: 'requirements'
+    }
+  };
+
+  const storage = new DatabaseStorageAdapter(testConfig);
+  const manager = new RequirementsManager();
+  manager.storage = storage;
+  await manager.storage.initialize();
+
+  // 创建多个测试需求
+  const req1 = await manager.addRequirement({ title: '需求1', category: '功能' });
+  const req2 = await manager.addRequirement({ title: '需求2', category: '功能' });
+  const req3 = await manager.addRequirement({ title: '需求3', category: '功能' });
+
+  // 批量删除所有需求
+  const result = await manager.deleteRequirements([req1.id, req2.id, req3.id]);
+
+  assert(result.deletedCount === 3, '应该删除3条需求');
+  assert(result.failedIds.length === 0, '不应该有失败的ID');
+  assert(result.totalRequested === 3, '请求总数应该是3');
+
+  // 验证所有需求已删除
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 0, '应该没有需求了');
+
+  // 清理
+  manager.storage.close();
+  await fs.remove(testDbPath);
+  await fs.remove(testDescriptionsDir);
+}
+
 // ==================== 主测试函数 ====================
 
 async function runAllTests() {
@@ -224,6 +423,13 @@ async function runAllTests() {
   if (await runTest('文件存储使用全量操作（loadAll/saveAll）', testFileStorageUsesBulkOperations)) passed++; else failed++;
   
   if (await runTest('getAllRequirements() 数据库存储不读取 description', testGetAllRequirementsDoesNotLoadDescription)) passed++; else failed++;
+
+  // 批量删除测试
+  if (await runTest('批量删除需求（数据库存储）', testBatchDeleteRequirementsDatabaseStorage)) passed++; else failed++;
+  if (await runTest('批量删除需求（文件存储）', testBatchDeleteRequirementsFileStorage)) passed++; else failed++;
+  if (await runTest('批量删除空数组', testBatchDeleteEmptyArray)) passed++; else failed++;
+  if (await runTest('批量删除不存在的ID', testBatchDeleteNonExistentIds)) passed++; else failed++;
+  if (await runTest('批量删除所有需求', testBatchDeleteAllRequirements)) passed++; else failed++;
 
   console.log(`\n📊 测试结果: ${passed} 通过, ${failed} 失败\n`);
 

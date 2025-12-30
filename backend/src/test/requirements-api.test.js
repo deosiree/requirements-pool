@@ -329,6 +329,129 @@ async function testGetDescriptionMetadata() {
   assert(updatedMetadata.content === undefined, '仍然不应该包含content字段');
 }
 
+async function testBatchDeleteRequirements() {
+  await cleanup();
+  manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 创建多个测试需求
+  const req1 = await manager.addRequirement({
+    title: '测试需求1',
+    descriptionItems: []
+  });
+  const req2 = await manager.addRequirement({
+    title: '测试需求2',
+    descriptionItems: []
+  });
+  const req3 = await manager.addRequirement({
+    title: '测试需求3',
+    descriptionItems: []
+  });
+
+  // 测试批量删除API（通过 manager 直接调用，模拟 API 调用）
+  const result = await manager.deleteRequirements([req1.id, req3.id]);
+  
+  assert(result.deletedCount === 2, '应该删除2条需求');
+  assert(result.failedIds.length === 0, '不应该有失败的ID');
+  assert(result.totalRequested === 2, '请求总数应该是2');
+
+  // 验证删除成功
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 1, '应该只剩下1条需求');
+  assert(allReqs[0].id === req2.id, '应该保留req2');
+}
+
+async function testBatchDeleteRequirementsEmptyArray() {
+  await cleanup();
+  manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 测试空数组请求
+  const result = await manager.deleteRequirements([]);
+  
+  assert(result.deletedCount === 0, '删除数量应该是0');
+  assert(result.failedIds.length === 0, '失败ID数量应该是0');
+  assert(result.totalRequested === 0, '请求总数应该是0');
+}
+
+async function testBatchDeleteRequirementsInvalidIds() {
+  await cleanup();
+  manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 创建一个测试需求
+  const req1 = await manager.addRequirement({
+    title: '测试需求1',
+    descriptionItems: []
+  });
+
+  // 测试批量删除：包含存在的ID和不存在的ID
+  const result = await manager.deleteRequirements([req1.id, 'non-existent-id-1', 'non-existent-id-2']);
+  
+  assert(result.deletedCount === 1, '应该删除1条需求');
+  assert(result.failedIds.length === 2, '应该有2个失败的ID');
+  assert(result.totalRequested === 3, '请求总数应该是3');
+
+  // 验证存在的需求已删除
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 0, '应该没有需求了');
+}
+
+async function testBatchDeleteRequirementsErrorHandling() {
+  await cleanup();
+  manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 测试无效参数（不是数组）
+  try {
+    await manager.deleteRequirements('not-an-array');
+    assert(false, '应该抛出错误');
+  } catch (error) {
+    assert(error.message.includes('必须是一个数组'), '应该返回参数错误');
+  }
+}
+
+async function testBatchDeleteRequirementsWithEmptyBody() {
+  await cleanup();
+  manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 测试空body（模拟某些HTTP客户端不发送body的情况）
+  try {
+    await manager.deleteRequirements(undefined);
+    assert(false, '应该抛出错误');
+  } catch (error) {
+    assert(error.message.includes('必须是一个数组'), '应该返回参数错误');
+  }
+}
+
+async function testBatchDeleteRequirementsLargeBatch() {
+  await cleanup();
+  manager = new RequirementsManager();
+  await manager.storage.initialize();
+
+  // 创建多个测试需求（测试大批量删除）
+  const requirements = [];
+  for (let i = 0; i < 10; i++) {
+    const req = await manager.addRequirement({
+      title: `大批量删除测试 ${i + 1}`,
+      descriptionItems: []
+    });
+    requirements.push(req.id);
+  }
+
+  // 批量删除所有需求
+  const result = await manager.deleteRequirements(requirements);
+  
+  assert(result.deletedCount === 10, '应该删除10条需求');
+  assert(result.failedIds.length === 0, '不应该有失败的ID');
+  assert(result.totalRequested === 10, '请求总数应该是10');
+
+  // 验证所有需求已删除
+  const allReqs = await manager.getAllRequirements();
+  assert(allReqs.length === 0, '应该没有需求了');
+}
+
 // ==================== 运行所有测试 ====================
 
 async function runAllTests() {
@@ -343,7 +466,13 @@ async function runAllTests() {
     ['PUT更新描述项内容', testUpdateDescriptionContent],
     ['POST新增描述项', testCreateDescriptionItem],
     ['DELETE删除描述项', testDeleteDescriptionItem],
-    ['DELETE删除最后一个描述项（边界情况）', testDeleteLastDescriptionItem]
+    ['DELETE删除最后一个描述项（边界情况）', testDeleteLastDescriptionItem],
+    ['批量删除需求', testBatchDeleteRequirements],
+    ['批量删除空数组', testBatchDeleteRequirementsEmptyArray],
+    ['批量删除无效ID', testBatchDeleteRequirementsInvalidIds],
+    ['批量删除错误处理', testBatchDeleteRequirementsErrorHandling],
+    ['批量删除空body处理', testBatchDeleteRequirementsWithEmptyBody],
+    ['批量删除大批量数据', testBatchDeleteRequirementsLargeBatch]
   ];
 
   let passed = 0;
