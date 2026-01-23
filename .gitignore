@@ -44,3 +44,7 @@ backend/src/requirements/descriptions/*.tmp.*.md
 *.backup.*
 *.backup
 
+# Cursor 编辑器
+.cursor/
+.cursor_bak/
+
