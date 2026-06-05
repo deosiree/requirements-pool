@@ -1,9 +1,14 @@
 {
   "name": "requirements-pool",
   "version": "1.0.0",
+  "private": true,
   "description": "需求缓冲池管理系统 - 统一启动脚本",
   "scripts": {
-    "startAll": "concurrently -k -n \"backend,frontend\" -c \"blue,green\" \"cd backend && npm run server\" \"cd frontend && npm run dev\""
+    "dev:backend": "pnpm --filter @requirements-pool/backend run server",
+    "dev:frontend": "pnpm --filter requirements-pool-frontend run dev",
+    "dev": "concurrently -k -n \"backend,frontend\" -c \"blue,green\" \"pnpm dev:backend\" \"pnpm dev:frontend\"",
+    "build": "pnpm --filter requirements-pool-frontend run build",
+    "preview": "pnpm --filter requirements-pool-frontend run preview"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
